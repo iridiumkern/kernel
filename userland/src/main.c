@@ -21,6 +21,21 @@ char getchar(void) {
 	return c;
 }
 
+// Threading test!
+void printa() {
+	while (1) {
+		putchar('A');
+		__asm("int $0x71");
+	}
+}
+
+void printb() {
+	while (1) {
+		putchar('B');
+		__asm("int $0x71");
+	}
+}
+
 __attribute__((noreturn)) void _start(void) {
 	puts("Hello from PID0!\n");
 	// Open file
@@ -58,9 +73,14 @@ __attribute__((noreturn)) void _start(void) {
 	// Close the file
 	syscall(0, 3, fd, 0, 0, 0);
 
-	while(1) {
-		putchar(getchar());
-	}
+	// Allocate a small stack for both.
+	// Stack is only 512 bytes large.
+	// Big enough for ts tho lol.
+	uint8_t stacka[512] = {0};
+	uint8_t stackb[512] = {0};
+
+	syscall(3, 1, (uint64_t)printa, (uint64_t)(stacka + sizeof(stacka)), 0, 0);
+	syscall(3, 1, (uint64_t)printb, (uint64_t)(stackb + sizeof(stackb)), 0, 0);
 
 	for (;;)
 		__asm__ volatile ("pause");

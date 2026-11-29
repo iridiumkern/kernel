@@ -26,7 +26,6 @@
 #include <vfs.hpp>
 
 #ifdef __x86_64__
-#include <x86_64/schedarch.hpp>
 #include <x86_64/vmm.hpp>
 #endif
 
@@ -176,7 +175,6 @@ extern "C" void kmain(void) {
 	}
 	proc->process_paging_struct = newcr3;
 	thread_t *thrd = addthrd(proc->pid);
-	thrd->archdata = malloc(sizeof(regs_thread_state_t));
 	thrd->instruction_ptr = (uintptr_t)load;
 	thrd->stack_ptr = (uintptr_t)(virtstck + (4096 * 4));
 	thrd->state = THREAD_RUNNING;

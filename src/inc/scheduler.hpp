@@ -76,3 +76,26 @@ bool delthrd(uint64_t pid, uint64_t tid);
  * @return thread_t* The current thread
  */
 thread_t *get_current_thread(void);
+
+/**
+ * @brief Runs every time the clock ticks
+ * 
+ */
+void sched_on_tick(void);
+
+/**
+ * @brief Finds a process based on its PID
+ * 
+ * @param pid The PID to search for
+ * @return process_t* The process to find.
+ */
+process_t *findproc(uint64_t pid);
+
+/**
+ * @brief Finds a thread based on its owner and its TID
+ * 
+ * @param proc The process the thread is in
+ * @param tid The threads process unique ID
+ * @return thread_t* The pointer to the threads structure
+ */
+thread_t *findthrd(process_t *proc, uint64_t tid);
