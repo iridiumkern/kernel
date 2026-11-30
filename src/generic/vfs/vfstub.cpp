@@ -577,8 +577,7 @@ namespace vfs {
 		if (file == NULL)
 			return false;
 
-		file_descriptor* desc =
-			(file_descriptor*)malloc(sizeof(file_descriptor));
+		file_descriptor* desc = (file_descriptor*)malloc(sizeof(file_descriptor));
 		if (desc == NULL) {
 			fs->ops->close(file);
 			return false;
@@ -663,6 +662,54 @@ namespace vfs {
 		*link = desc->next;
 		free(desc);
 		return true;
+	}
+
+	bool makefile(const char* path, uint64_t fsid) {
+		if (!initialized)
+			return false;
+
+		mounted_fs *fs = find_filesystem(fsid);
+		if (fs == NULL) {
+			return false;
+		}
+		
+		return fs->ops->makefile(path);
+	}
+
+	bool makefolder(const char* path, uint64_t fsid) {
+		if (!initialized)
+			return false;
+
+		mounted_fs *fs = find_filesystem(fsid);
+		if (fs == NULL) {
+			return false;
+		}
+		
+		return fs->ops->makefolder(path);
+	}
+
+	bool destroyfile(const char* path, uint64_t fsid) {
+		if (!initialized)
+			return false;
+
+		mounted_fs *fs = find_filesystem(fsid);
+		if (fs == NULL) {
+			return false;
+		}
+		
+		return fs->ops->destroyfile(path);	
+	}
+
+	bool destroyfolder(const char* path, uint64_t fsid) {
+		if (!initialized)
+			return false;
+
+		mounted_fs *fs = find_filesystem(fsid);
+		if (fs == NULL) {
+			return false;
+		}
+		
+		return fs->ops->destroyfolder(path);	
 	}
 
 	bool registerfs(uint64_t* fsid, fs_ops* ops) {

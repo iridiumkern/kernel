@@ -52,6 +52,11 @@ namespace vfs {
 
 	bool close(uint64_t fd);
 
+	bool makefile(const char* path, uint64_t fsid);
+	bool makefolder(const char* path, uint64_t fsid);
+	bool destroyfile(const char* path, uint64_t fsid);
+	bool destroyfolder(const char* path, uint64_t fsid);
+
 	// Registers a filesystem. The fs_ops object must remain valid for the
 	// lifetime of the registration.
 	bool registerfs(uint64_t* fsid, fs_ops* ops);

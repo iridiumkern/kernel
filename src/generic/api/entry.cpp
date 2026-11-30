@@ -79,46 +79,72 @@ static uint64_t spawn_proc_from_fs(uint64_t fsid, uint64_t path_addr) {
 }
 
 extern "C" uint64_t apisyscall(uint64_t arg1, uint64_t arg2, uint64_t arg3, uint64_t arg4, uint64_t arg5, uint64_t arg6) {
+	uint64_t ret = 0;
 	(void)arg5;
 	(void)arg6;
 	// VFS stuff
 	if (arg1 == 0) {
 		if (arg2 == 0) {
+			// Open File
 			// Arg3 is the string to open
 			// Arg4 is the Filesystem ID
 			usermemoryacc();
 			uint64_t fd = 0;
 
 			if (vfs::open(&fd, (const char*)arg3, arg4))
-				return fd;
+				ret = fd;
 			else
-				return 0;
+				ret = 0;
 			usermemorylock();
 		} else if (arg2 == 1) {
+			// Read File
 			// Arg3 is the file descriptor
 			// Arg4 is the buffer
 			// Arg5 is the buffer length
 			usermemoryacc();
-			uint64_t ret = vfs::read(arg3, (void*)arg4, arg5);
+			ret = vfs::read(arg3, (void*)arg4, arg5);
 			usermemorylock();
-			return ret;
 		} else if (arg2 == 2) {
+			// Write file
 			// Arg3 is the file descriptor
 			// Arg4 is the buffer
 			// Arg5 is the buffer length
 			usermemoryacc();
-			uint64_t ret = vfs::write(arg3, (void*)arg4, arg5, true);
+			ret = vfs::write(arg3, (void*)arg4, arg5, true);
 			usermemorylock();
-			return ret;
 		} else if (arg2 == 3) {
 			// Closes a file descriptor
-			return vfs::close(arg3);
+			ret = vfs::close(arg3);
+		} else if (arg2 == 4) {
+			// Arg3 is the path
+			// Arg4 is the fsid
+			usermemoryacc();
+			ret = vfs::makefile((const char*)arg3, arg4);
+			usermemorylock();
+		} else if (arg2 == 5) {
+			// Arg3 is the path
+			// Arg4 is the fsid
+			usermemoryacc();
+			ret = vfs::makefolder((const char*)arg3, arg4);
+			usermemorylock();
+		} else if (arg2 == 6) {
+			// Arg3 is the path
+			// Arg4 is the fsid
+			usermemoryacc();
+			ret = vfs::destroyfile((const char*)arg3, arg4);
+			usermemorylock();
+		} else if (arg2 == 7) {
+			// Arg3 is the path
+			// Arg4 is the fsid
+			usermemoryacc();
+			ret = vfs::destroyfolder((const char*)arg3, arg4);
+			usermemorylock();
 		}
 	} else if (arg1 == 1) {
 		// Input/Output
 		if (arg2 == 0) {
 			// Fetch keyboard input, non blocking, returns \0 if no key is inputted.
-			return arch_abstractors::getchar();
+			ret = arch_abstractors::getchar();
 		}
 	} else if (arg1 == 2) {
 		/*
@@ -132,9 +158,10 @@ extern "C" uint64_t apisyscall(uint64_t arg1, uint64_t arg2, uint64_t arg3, uint
 			// Arg3 is 64 bytes of RWU memory.
 			uint8_t *buffer = (uint8_t*)arg3;
 			if (!range_is_mapped(arg3, 64) || !range_is_write(arg3, 64) || !range_is_user(arg3, 64)) {
-				return false;
+				ret = false;
+				goto endfunc;
 			}
-			return security::crypto::csprng_getrand(buffer);
+			ret = security::crypto::csprng_getrand(buffer);
 		}
 	} else if (arg1 == 3) {
 		// Process Management
@@ -149,7 +176,7 @@ extern "C" uint64_t apisyscall(uint64_t arg1, uint64_t arg2, uint64_t arg3, uint
 			// Arg3 is the FSID
 			// Arg4 is a 512byte (max) string.
 			// Arg4 should be NULL terminated, however its checked if the 512bytes are allocated first.
-			return spawn_proc_from_fs(arg3, arg4);
+			ret = spawn_proc_from_fs(arg3, arg4);
 		} else if (arg2 == 1) {
 			// Spawns a thread.
 			// Pass it the Instruction Pointer and the Stack Pointer
@@ -164,16 +191,18 @@ extern "C" uint64_t apisyscall(uint64_t arg1, uint64_t arg2, uint64_t arg3, uint
 			}
 			thread_t* newthrd = addthrd(curthrd->owner->pid);
 			if (newthrd == NULL) {
-				return false;
+				ret = false;
+				goto endfunc;
 			}
 
 			// Sets up the actual thread data
 			newthrd->instruction_ptr = arg3;
 			newthrd->stack_ptr = arg4;
 			newthrd->state = THREAD_READY;
-			return true;
+			ret = true;
 		}
 	}
 
-	return false;
+	endfunc:
+	return ret;
 }

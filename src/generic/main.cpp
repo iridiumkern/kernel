@@ -149,6 +149,9 @@ extern "C" void kmain(void) {
 	}
 	tar_init((uintptr_t)(module_request.response->modules[0]->address));
 	struct tar_wrapper *usr = tar_getfile("userland/pid0.bin");
+	if (usr == NULL) {
+		kpanic("Unable to get PID0 binary!");
+	}
 	uint8_t *data = (uint8_t*)usr->address;
 
 	#ifdef __x86_64__
