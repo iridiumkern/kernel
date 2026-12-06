@@ -80,6 +80,15 @@ size_t strlen(const char *str);
  */
 int strcmp(const char *s1, const char *s2);
 
+/**
+ * @brief Finds a needle in a haystack
+ * 
+ * @param haystack String to search for the needle in
+ * @param needle The needle (smaller string) to search for
+ * @return char* The start of the needle (NULL if not found)
+ */
+char *strstr(const char *haystack, const char *needle);
+
 #ifdef __cplusplus
 }
 #endif

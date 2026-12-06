@@ -52,8 +52,7 @@ extern "C" void exception_handler(struct interrupt_frame *frame) {
 		__asm("sti");
 		return;
 	}
-	// Color 2 is GREEN.
-	flanterm_set_text_bg(flantermctx, 2, false);
+	flanterm_set_text_bg(flantermctx, 4, false);
 	flanterm_clear(flantermctx, true);
 
 	printf("EXCEPTION!\n");

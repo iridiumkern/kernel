@@ -45,6 +45,13 @@ static volatile struct limine_framebuffer_request framebuffer_request = {
 };
 
 __attribute__((used, section(".limine_requests")))
+static volatile struct limine_executable_cmdline_request cmdline_request = {
+	.id = LIMINE_EXECUTABLE_CMDLINE_REQUEST_ID,
+	.revision = 0,
+	.response = NULL
+};
+
+__attribute__((used, section(".limine_requests")))
 static volatile struct limine_hhdm_request hhdm_request = {
 	.id = LIMINE_HHDM_REQUEST_ID,
 	.revision = 0,
@@ -95,6 +102,17 @@ extern uintptr_t tar_init(uintptr_t address);
 __attribute((noreturn)) extern "C" void jump_usermode(uint64_t ip, uint64_t sp);
 extern bool setcurthrd(thread_t *thrd);
 
+static uint32_t ansi_colours[8] = {
+    0x00000000, // 0 black
+    0x00660000, // 1 red
+    0x00006600, // 2 green
+    0x00663300, // 3 brown
+    0x00000066, // 4 blue
+    0x00660066, // 5 magenta
+    0x00006666, // 6 cyan
+    0x00666666, // 7 grey
+};
+
 extern "C" void kmain(void) {
 	if (!LIMINE_BASE_REVISION_SUPPORTED(limine_base_revision)) {
 		hcf();
@@ -107,7 +125,7 @@ extern "C" void kmain(void) {
 
 	struct limine_framebuffer *framebuffer = framebuffer_request.response->framebuffers[0];
 
-	flantermctx = flanterm_fb_init(NULL, NULL, (uint32_t *)framebuffer->address, framebuffer->width, framebuffer->height, framebuffer->pitch, framebuffer->red_mask_size, framebuffer->red_mask_shift, framebuffer->green_mask_size, framebuffer->green_mask_shift, framebuffer->blue_mask_size, framebuffer->blue_mask_shift, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, 0, 0, 0, 0, FLANTERM_FB_ROTATE_0, true);
+	flantermctx = flanterm_fb_init(NULL, NULL, (uint32_t *)framebuffer->address, framebuffer->width, framebuffer->height, framebuffer->pitch, framebuffer->red_mask_size, framebuffer->red_mask_shift, framebuffer->green_mask_size, framebuffer->green_mask_shift, framebuffer->blue_mask_size, framebuffer->blue_mask_shift, NULL, ansi_colours, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, 0, 0, 0, 0, FLANTERM_FB_ROTATE_0, true);
 
 	if (flantermctx == NULL) {
 		hcf();
@@ -125,12 +143,12 @@ extern "C" void kmain(void) {
 	printf("This build was compiled as a DEBUG build and therefore should not be used for any security purposes, key generation and other such things are likely able to be compromised!\n");
 	#endif
 	
+	// System init
 	kinit();
 	pmm_init();
 	#ifdef __x86_64__
 	vmm_init();
 	#endif
-
 	heap_init();
 	
 	if (!security::crypto::csprng_init()) {
@@ -142,6 +160,20 @@ extern "C" void kmain(void) {
 
 	vfs::vfs_init();
 	
+	// Checks provided kernel flags
+	if (cmdline_request.response != NULL) {
+		if (cmdline_request.response->cmdline != NULL) {
+			const char* cmdline = cmdline_request.response->cmdline;
+			if (strstr(cmdline, "crash")) {
+				#ifdef __x86_64__
+				__asm("ud2");
+				#else
+				kpanic("Kernel told to crash!");
+				#endif
+			}
+		}
+	}
+
 	// Load userland.tar
 	if (module_request.response->module_count != 1) {
 		// Kernel should only have one module, a tar file

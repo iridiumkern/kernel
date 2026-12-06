@@ -11,6 +11,11 @@ using namespace security::crypto;
 static uint64_t state[8] = {0};
 static bool init = false;
 
+static inline void secure_zero(void *p, size_t n) {
+    volatile uint8_t *v = (volatile uint8_t *)p;
+    while (n--) *v++ = 0;
+}
+
 namespace security {
 	namespace crypto {
 		bool csprng_init(void) {
@@ -22,16 +27,16 @@ namespace security {
 		
 			for (uint8_t i = 0; i < 8; i++) {
 				if (random_u64(&dirtystuff[i]) == false) {
-					memset(dirtystuff, 0, sizeof(dirtystuff));
+					secure_zero(dirtystuff, sizeof(dirtystuff));
 					// State is assumed to be zero, but this is a just in case.
-					memset(state, 0, sizeof(state));
+					secure_zero(state, sizeof(state));
 					return false;
 				}
 			}
 		
 			sha512_bytes((void*)&dirtystuff, sizeof(dirtystuff), (void*)&state);
 		
-			memset(dirtystuff, 0, sizeof(dirtystuff));
+			secure_zero(dirtystuff, sizeof(dirtystuff));
 			init = true;
 			return true;
 		}
@@ -49,8 +54,8 @@ namespace security {
 			for (int i = 0; i < 8; i++) {
 				uint64_t extra_entropy = 0;
 				if (!random_u64(&extra_entropy)) {
-					memset(newstate, 0, 64);
-					memset(hasheddata, 0, 64);
+					secure_zero(newstate, 64);
+					secure_zero(hasheddata, 64);
 					extra_entropy = 0;
 					return false;
 				}
@@ -61,51 +66,56 @@ namespace security {
 			sha512_bytes(&newstate, 64, &flashstate);
 		
 			memcpy(state, flashstate, 64);
-			memset(flashstate, 0, 64);
-			memset(newstate, 0, 64);
-			memset(hasheddata, 0, 64);
+			secure_zero(flashstate, 64);
+			secure_zero(newstate, 64);
+			secure_zero(hasheddata, 64);
 			return true;
 		}
 	
 		bool csprng_getrand(uint8_t *out) {
-			uint64_t output[8] = {0};
-			uint64_t newstate[8] = {0};
-			uint64_t oldstate[8] = {0};
+		    uint64_t output[8] = {0};
+		    uint64_t newstate[8] = {0};
+		    uint64_t oldstate[8] = {0};
+		    uint8_t in[65] = {0};
 		
-			if (!init) return false;
-			if (!range_is_mapped((uintptr_t)out, 64)) return false;
+		    if (!init) return false;
+		    if (!range_is_mapped((uintptr_t)out, 64)) return false;
 		
-			sha512_bytes((void*)&state,64, (void*)&output);
-			sha512_bytes((void*)&output, 64, (void*)&newstate);
+		    // Domain separation: output and next state come from different
+		    // hash inputs, so seeing the output tells you nothing about newstate.
+		    memcpy(in + 1, state, 64);
+		    in[0] = 0x00; sha512_bytes((void*)in, sizeof(in), (void*)output);
+		    in[0] = 0x01; sha512_bytes((void*)in, sizeof(in), (void*)newstate);
+		    secure_zero(in, sizeof(in));
 		
-			// Add some extra entropy
-			uint64_t tmpbuf;
-			if (!random_u64(&tmpbuf)) {
-				memset(&tmpbuf, 0, 8);
-				memset(output, 0, 64);
-				memset(newstate, 0, 64);
-				return false;
-			}
+		    // Add some extra entropy
+		    uint64_t tmpbuf;
+		    if (!random_u64(&tmpbuf)) {
+		        secure_zero(&tmpbuf, 8);
+		        secure_zero(output, 64);
+		        secure_zero(newstate, 64);
+		        return false;
+		    }
 		
-			// Copy the new state and then add in entropy
-			memcpy(oldstate, state, 64);
-			memcpy(state, newstate, 64);
-			if (!csprng_addentropy(&tmpbuf, 8)) {
-				memcpy(state, oldstate, 64);
-				memset(&oldstate, 0, 64);
-				memset(&tmpbuf, 0, 8);
-				memset(output, 0, 64);
-				memset(newstate, 0, 64);
-				return false;
-			}
+		    // Copy the new state and then add in entropy
+		    memcpy(oldstate, state, 64);
+		    memcpy(state, newstate, 64);
+		    if (!csprng_addentropy(&tmpbuf, 8)) {
+		        memcpy(state, oldstate, 64);
+		        secure_zero(&oldstate, 64);
+		        secure_zero(&tmpbuf, 8);
+		        secure_zero(output, 64);
+		        secure_zero(newstate, 64);
+		        return false;
+		    }
 		
-			// Zero the state from the stack
-			memcpy(out, output, 64);
-			memset(&oldstate, 0, 64);
-			memset(&tmpbuf, 0, 8);
-			memset(output, 0, 64);
-			memset(newstate, 0, 64);
-			return true;
+		    // Zero the state from the stack
+		    memcpy(out, output, 64);
+		    secure_zero(&oldstate, 64);
+		    secure_zero(&tmpbuf, 8);
+		    secure_zero(output, 64);
+		    secure_zero(newstate, 64);
+		    return true;
 		}
 	}
 }
