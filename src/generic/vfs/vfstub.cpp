@@ -1,12 +1,12 @@
 /**
- * @file vfstub.cpp
- * @author APixelDev (security@stackunderflow.org)
- * @brief Virtual filesystem layer and built-in RAMFS. 
- * @version 0.1
- * @date 2026-11-14
- * 
- * @copyright Copyright (c) 2026
- * 
+- @file vfstub.cpp
+- @author APixelDev (security@stackunderflow.org)
+- @brief Virtual filesystem layer and built-in RAMFS. 
+- @version 0.1
+- @date 2026-11-14
+- 
+- @copyright Copyright (c) 2026
+- 
  */
 
 #include <sec/memory.hpp>
@@ -49,7 +49,7 @@ namespace {
 		bool init = false;
 
 		struct node* create_node(struct node* parent, const char* name,
-			size_t namelen, bool is_folder) {
+			size_t namelen, bool is_folder, uint64_t uid) {
 			if (!init || parent == NULL || name == NULL)
 				return NULL;
 
@@ -80,6 +80,7 @@ namespace {
 			memset(newnode, 0, sizeof(struct node));
 			newnode->parentnode = parent;
 			newnode->is_folder = is_folder;
+			newnode->info.uid = uid;
 			memcpy(newnode->name, name, namelen);
 			newnode->name[namelen] = '\0';
 			newnode->namesize = namelen;
@@ -244,23 +245,63 @@ namespace {
 			return current;
 		}
 
-		// Ops-table callbacks begin here. The node representation and path
-		// traversal helpers above are intentionally left as-is.
+		bool resolve_parent_and_name(const char* path, struct node** out_parent,
+			const char** out_name, size_t* out_name_len) {
+			if (!init || path == NULL || out_parent == NULL ||
+				out_name == NULL || out_name_len == NULL)
+				return false;
+
+			size_t length = 0;
+			while (length < 4096 &&
+				range_is_mapped((uintptr_t)path + length, 1) &&
+				path[length] != '\0')
+				++length;
+			if (length == 0 || length == 4096 ||
+				!range_is_mapped((uintptr_t)path + length, 1))
+				return false;
+
+			size_t base = length;
+			while (base > 0 && path[base - 1] != '/')
+				--base;
+			const char* name = path + base;
+			size_t name_length = length - base;
+			if (name_length == 0 || name_length >= 512)
+				return false;
+
+			char parent_path[4096];
+			if (base == 0 || (base == 1 && path[0] == '/')) {
+				parent_path[0] = '/';
+				parent_path[1] = '\0';
+			} else {
+				size_t parent_length = base - 1;
+				memcpy(parent_path, path, parent_length);
+				parent_path[parent_length] = '\0';
+			}
+
+			struct node* parent = backtrack_from_path(parent_path);
+			if (parent == NULL || !parent->is_folder)
+				return false;
+
+			*out_parent = parent;
+			*out_name = name;
+			*out_name_len = name_length;
+			return true;
+		}
 
 		vfs::open_file_t* open(const char* path, uint64_t uid) {
 			struct node* target = backtrack_from_path(path);
 			if (target == NULL || target->is_folder)
 				return NULL;
 
-			if (target->info.uid != uid) {
+			if (target->info.uid != uid)
 				return NULL;
-			}
 
 			vfs::open_file_t* state = (vfs::open_file_t*)malloc(sizeof(vfs::open_file_t));
 			if (state == NULL)
 				return NULL;
 
 			state->priv = target;
+			state->uid = target->info.uid;
 			return state;
 		}
 
@@ -273,12 +314,16 @@ namespace {
 				return false;
 
 			struct node* target = (struct node*)filedata->priv;
-			if (target->is_folder || target->size < size)
+			if (target->is_folder)
 				return false;
 			if (target->size != 0 && target->data == NULL)
 				return false;
 
-			memcpy(buffer, target->data, size);
+			size_t copy_len = size < target->size ? size : target->size;
+			if (copy_len > 0)
+				memcpy(buffer, target->data, copy_len);
+			if (size > copy_len)
+				memset((uint8_t*)buffer + copy_len, 0, size - copy_len);
 			return true;
 		}
 
@@ -308,91 +353,51 @@ namespace {
 			return true;
 		}
 
-		bool makefile(const char* path) {
-			if (!init || path == NULL)
+		bool makefile(const char* path, uint64_t uid) {
+			struct node* parent = NULL;
+			const char* name = NULL;
+			size_t name_length = 0;
+			if (!resolve_parent_and_name(path, &parent, &name, &name_length))
+				return false;
+			if (!parent->ignorename && parent->info.uid != uid)
 				return false;
 
-			size_t length = 0;
-			while (length < 4096 &&
-				range_is_mapped((uintptr_t)path + length, 1) &&
-				path[length] != '\0')
-				++length;
-			if (length == 0 || length == 4096 ||
-				!range_is_mapped((uintptr_t)path + length, 1))
-				return false;
-
-			size_t base = length;
-			while (base > 0 && path[base - 1] != '/')
-				--base;
-			const char* name = path + base;
-			size_t name_length = length - base;
-			if (name_length == 0 || name_length >= 512)
-				return false;
-
-			char parent_path[4096];
-			if (base == 0 || (base == 1 && path[0] == '/')) {
-				parent_path[0] = '/';
-				parent_path[1] = '\0';
-			} else {
-				size_t parent_length = base - 1;
-				memcpy(parent_path, path, parent_length);
-				parent_path[parent_length] = '\0';
-			}
-
-			struct node* parent = backtrack_from_path(parent_path);
-			if (parent == NULL || !parent->is_folder)
-				return false;
-			return create_node(parent, name, name_length, false) != NULL;
+			return create_node(parent, name, name_length, false, uid) != NULL;
 		}
 
-		bool makefolder(const char* path) {
-			if (!init || path == NULL)
+		bool makefolder(const char* path, uint64_t uid) {
+			struct node* parent = NULL;
+			const char* name = NULL;
+			size_t name_length = 0;
+			if (!resolve_parent_and_name(path, &parent, &name, &name_length))
+				return false;
+			if (!parent->ignorename && parent->info.uid != uid)
 				return false;
 
-			size_t length = 0;
-			while (length < 4096 &&
-				range_is_mapped((uintptr_t)path + length, 1) &&
-				path[length] != '\0')
-				++length;
-			if (length == 0 || length == 4096 ||
-				!range_is_mapped((uintptr_t)path + length, 1))
-				return false;
-
-			size_t base = length;
-			while (base > 0 && path[base - 1] != '/')
-				--base;
-			const char* name = path + base;
-			size_t name_length = length - base;
-			if (name_length == 0 || name_length >= 512)
-				return false;
-
-			char parent_path[4096];
-			if (base == 0 || (base == 1 && path[0] == '/')) {
-				parent_path[0] = '/';
-				parent_path[1] = '\0';
-			} else {
-				size_t parent_length = base - 1;
-				memcpy(parent_path, path, parent_length);
-				parent_path[parent_length] = '\0';
-			}
-
-			struct node* parent = backtrack_from_path(parent_path);
-			if (parent == NULL || !parent->is_folder)
-				return false;
-			return create_node(parent, name, name_length, true) != NULL;
+			return create_node(parent, name, name_length, true, uid) != NULL;
 		}
 
-		bool destroyfile(const char* path) {
+		bool destroyfile(const char* path, uint64_t uid) {
 			struct node* target = backtrack_from_path(path);
 			if (target == NULL || target->is_folder)
+				return false;
+			if (target->info.uid != uid)
+				return false;
+			if (target->parentnode != NULL && !target->parentnode->ignorename &&
+				target->parentnode->info.uid != uid)
 				return false;
 			return destroy_node(target);
 		}
 
-		bool destroyfolder(const char* path) {
+		bool destroyfolder(const char* path, uint64_t uid) {
 			struct node* target = backtrack_from_path(path);
 			if (target == NULL || !target->is_folder ||
 				target == rootnode || target->childnoderoot != NULL)
+				return false;
+			if (!target->ignorename && target->info.uid != uid)
+				return false;
+			if (target->parentnode != NULL && !target->parentnode->ignorename &&
+				target->parentnode->info.uid != uid)
 				return false;
 			return destroy_node(target);
 		}
@@ -426,6 +431,7 @@ namespace {
 			memset(newroot, 0, sizeof(struct node));
 			newroot->ignorename = true;
 			newroot->is_folder = true;
+			newroot->info.uid = 1;
 			rootnode = newroot;
 			init = true;
 
@@ -438,16 +444,15 @@ namespace {
 			}
 
 			struct node* kernelinfo =
-				create_node(rootnode, "kernelinfo", 10, true);
+				create_node(rootnode, "kernelinfo", 10, true, 1);
 			if (kernelinfo == NULL)
 				kpanic("FAILED TO CREATE KERNELINFO!");
-			kernelinfo->info.uid = 1;
 
 			if (backtrack_from_path("kernelinfo") != kernelinfo)
 				kpanic("RAMFS BACKTRACK CODE FAILED!");
 
 			struct node* testlog =
-				create_node(kernelinfo, "test.log", 8, false);
+				create_node(kernelinfo, "test.log", 8, false, 1);
 			if (testlog == NULL)
 				kpanic("FAILED TO MAKE TESTLOG!");
 
@@ -562,7 +567,7 @@ namespace vfs {
 	bool open(uint64_t* fdret, const char* path, uint64_t fsid) {
 		if (!initialized || fdret == NULL || path == NULL)
 			return false;
-		if (!range_is_mapped((uintptr_t)fdret, sizeof(*fdret)))
+		if (!valid_user_buffer(fdret, sizeof(*fdret), true))
 			return false;
 
 		mounted_fs* fs = find_filesystem(fsid);
@@ -651,7 +656,6 @@ namespace vfs {
 		if (fs == NULL || fs->ops == NULL || fs->ops->close == NULL)
 			return false;
 
-		// Do not unlink the descriptor until the filesystem confirms close.
 		if (!fs->ops->close(desc->file))
 			return false;
 
@@ -667,51 +671,63 @@ namespace vfs {
 	}
 
 	bool makefile(const char* path, uint64_t fsid) {
-		if (!initialized)
+		if (!initialized || path == NULL)
 			return false;
 
-		mounted_fs *fs = find_filesystem(fsid);
-		if (fs == NULL) {
+		thread_t* thread = current_thread();
+		if (thread == NULL)
 			return false;
-		}
-		
-		return fs->ops->makefile(path);
+
+		mounted_fs* fs = find_filesystem(fsid);
+		if (fs == NULL || fs->ops == NULL || fs->ops->makefile == NULL)
+			return false;
+
+		return fs->ops->makefile(path, thread->owner->uid);
 	}
 
 	bool makefolder(const char* path, uint64_t fsid) {
-		if (!initialized)
+		if (!initialized || path == NULL)
 			return false;
 
-		mounted_fs *fs = find_filesystem(fsid);
-		if (fs == NULL) {
+		thread_t* thread = current_thread();
+		if (thread == NULL)
 			return false;
-		}
-		
-		return fs->ops->makefolder(path);
+
+		mounted_fs* fs = find_filesystem(fsid);
+		if (fs == NULL || fs->ops == NULL || fs->ops->makefolder == NULL)
+			return false;
+
+		return fs->ops->makefolder(path, thread->owner->uid);
 	}
 
 	bool destroyfile(const char* path, uint64_t fsid) {
-		if (!initialized)
+		if (!initialized || path == NULL)
 			return false;
 
-		mounted_fs *fs = find_filesystem(fsid);
-		if (fs == NULL) {
+		thread_t* thread = current_thread();
+		if (thread == NULL)
 			return false;
-		}
-		
-		return fs->ops->destroyfile(path);	
+
+		mounted_fs* fs = find_filesystem(fsid);
+		if (fs == NULL || fs->ops == NULL || fs->ops->destroyfile == NULL)
+			return false;
+
+		return fs->ops->destroyfile(path, thread->owner->uid);
 	}
 
 	bool destroyfolder(const char* path, uint64_t fsid) {
-		if (!initialized)
+		if (!initialized || path == NULL)
 			return false;
 
-		mounted_fs *fs = find_filesystem(fsid);
-		if (fs == NULL) {
+		thread_t* thread = current_thread();
+		if (thread == NULL)
 			return false;
-		}
-		
-		return fs->ops->destroyfolder(path);	
+
+		mounted_fs* fs = find_filesystem(fsid);
+		if (fs == NULL || fs->ops == NULL || fs->ops->destroyfolder == NULL)
+			return false;
+
+		return fs->ops->destroyfolder(path, thread->owner->uid);
 	}
 
 	bool registerfs(uint64_t* fsid, fs_ops* ops) {
@@ -744,11 +760,5 @@ namespace vfs {
 
 		*fsid = mount->id;
 		return true;
-	}
-
-	uint64_t nextfsid_grabber(void) {
-		uint64_t ret = next_filesystem_id;
-		next_filesystem_id++;
-		return ret;
 	}
 }

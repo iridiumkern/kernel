@@ -23,18 +23,18 @@ namespace vfs {
 	};
 
 	typedef struct fs_ops {
-		// Path is just its path
-		// UID is the UID REQUESTING
+		// Path is just its path.
+		// UID is the UID REQUESTING.
 		// Request should be DENIED if the UIDs do not match.
 		open_file_t* (*open)(const char* path, uint64_t uid);
 		bool (*read)(open_file_t* filedata, void* buffer, size_t size);
 		bool (*write)(open_file_t* filedata, const void* buffer, size_t size);
 		bool (*close)(open_file_t* filedata);
 
-		bool (*makefile)(const char* path);
-		bool (*makefolder)(const char* path);
-		bool (*destroyfile)(const char* path);
-		bool (*destroyfolder)(const char* path);
+		bool (*makefile)(const char* path, uint64_t uid);
+		bool (*makefolder)(const char* path, uint64_t uid);
+		bool (*destroyfile)(const char* path, uint64_t uid);
+		bool (*destroyfolder)(const char* path, uint64_t uid);
 	} fs_ops;
 
 	struct mounted_fs {
