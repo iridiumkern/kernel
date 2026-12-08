@@ -135,8 +135,8 @@ __attribute__((noreturn)) void _start(void) {
 	// Allocate a small stack for both.
 	// Stack is only 512 bytes large.
 	// Big enough for ts tho lol.
-	uint8_t stacka[512] = {0};
-	uint8_t stackb[512] = {0};
+	uint8_t stacka[4096] = {0};
+	uint8_t stackb[4096] = {0};
 
 	syscall(3, 1, (uint64_t)printa, (uint64_t)(stacka + sizeof(stacka)), 0, 0);
 	syscall(3, 1, (uint64_t)printb, (uint64_t)(stackb + sizeof(stackb)), 0, 0);

@@ -7,7 +7,7 @@ KERNEL="${2:?missing kernel path}"
 LIMINE_DIR="${LIMINE_DIR:-limine-binary}"
 LIMINE_URL="${LIMINE_URL:-https://github.com/Limine-Bootloader/Limine/releases/latest/download/limine-binary.tar.gz}"
 
-rm -f "$IMAGE"
+rm -f "$IMAGE" userland.tar
 
 mkdir -p "$(dirname "$IMAGE")"
 
@@ -39,7 +39,19 @@ mmd -i "$IMAGE@@1M" \
 	::/boot/limine
 
 make -C userland
-tar -cf userland.tar userland/pid0.bin
+
+# Pack all built userland ELF binaries into userland.tar at the archive root.
+ELF_LIST=""
+for elf in userland/build/*.elf; do
+	[ -e "$elf" ] || continue
+	ELF_LIST="$ELF_LIST $(basename "$elf")"
+done
+if [ -z "$ELF_LIST" ]; then
+	echo "error: no .elf binaries found in userland/build" >&2
+	exit 1
+fi
+# shellcheck disable=SC2086
+tar -cf userland.tar -C userland/build $ELF_LIST
 
 # Copy kernel and Limine files.
 mcopy -i "$IMAGE@@1M" "$KERNEL" ::/boot

@@ -26,6 +26,7 @@ typedef struct process_t {
 	uint64_t nexthread;
 	thread_t *threads;
 	uint64_t process_paging_struct; // On x86_64 this is CR3
+	uint64_t uid; // Owner of the process
 	struct process_t *next;
 }process_t;
 

@@ -180,7 +180,7 @@ extern "C" void kmain(void) {
 		kpanic("Passed more than one file! Only file should be userland.tar!\n");
 	}
 	tar_init((uintptr_t)(module_request.response->modules[0]->address));
-	struct tar_wrapper *usr = tar_getfile("userland/pid0.bin");
+	struct tar_wrapper *usr = tar_getfile("init.elf");
 	if (usr == NULL) {
 		kpanic("Unable to get PID0 binary!");
 	}
@@ -193,7 +193,7 @@ extern "C" void kmain(void) {
 	uint64_t load = elf_load_file(data, (size_t)usr->h.size);
 
 	if (load == 0) {
-		kpanic("LOAD == 0 WHEN LOADING PID0.BIN!");
+		kpanic("LOAD == 0 WHEN LOADING INIT.ELF!");
 	}
 	
 	uint64_t physstck = pmm_alloc_pages(4);
@@ -209,6 +209,7 @@ extern "C" void kmain(void) {
 		kpanic("First allocated process did not have PID0! PID was: %d\n", proc->pid);
 	}
 	proc->process_paging_struct = newcr3;
+	proc->uid = 1;
 	thread_t *thrd = addthrd(proc->pid);
 	thrd->instruction_ptr = (uintptr_t)load;
 	thrd->stack_ptr = (uintptr_t)(virtstck + (4096 * 4));

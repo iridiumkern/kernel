@@ -247,18 +247,20 @@ namespace {
 		// Ops-table callbacks begin here. The node representation and path
 		// traversal helpers above are intentionally left as-is.
 
-		vfs::open_file_t* open(const char* path) {
+		vfs::open_file_t* open(const char* path, uint64_t uid) {
 			struct node* target = backtrack_from_path(path);
 			if (target == NULL || target->is_folder)
 				return NULL;
 
-			vfs::open_file_t* state =
-				(vfs::open_file_t*)malloc(sizeof(vfs::open_file_t));
+			if (target->info.uid != uid) {
+				return NULL;
+			}
+
+			vfs::open_file_t* state = (vfs::open_file_t*)malloc(sizeof(vfs::open_file_t));
 			if (state == NULL)
 				return NULL;
 
 			state->priv = target;
-			state->uid = target->info.uid;
 			return state;
 		}
 
@@ -573,7 +575,7 @@ namespace vfs {
 			next_descriptor_id == UINT64_MAX)
 			return false;
 
-		open_file_t* file = fs->ops->open(path);
+		open_file_t* file = fs->ops->open(path, thread->owner->uid);
 		if (file == NULL)
 			return false;
 
@@ -742,5 +744,11 @@ namespace vfs {
 
 		*fsid = mount->id;
 		return true;
+	}
+
+	uint64_t nextfsid_grabber(void) {
+		uint64_t ret = next_filesystem_id;
+		next_filesystem_id++;
+		return ret;
 	}
 }

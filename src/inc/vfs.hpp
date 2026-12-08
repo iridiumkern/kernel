@@ -8,7 +8,7 @@ namespace vfs {
 	// back to the filesystem callbacks until close().
 	typedef struct open_file_t {
 		void* priv;
-		uint64_t uid;
+		uint64_t uid; // The OWNER of the file, not the user ID requesting it
 	} open_file_t;
 
 	struct file_descriptor {
@@ -23,7 +23,10 @@ namespace vfs {
 	};
 
 	typedef struct fs_ops {
-		open_file_t* (*open)(const char* path);
+		// Path is just its path
+		// UID is the UID REQUESTING
+		// Request should be DENIED if the UIDs do not match.
+		open_file_t* (*open)(const char* path, uint64_t uid);
 		bool (*read)(open_file_t* filedata, void* buffer, size_t size);
 		bool (*write)(open_file_t* filedata, const void* buffer, size_t size);
 		bool (*close)(open_file_t* filedata);
@@ -60,4 +63,6 @@ namespace vfs {
 	// Registers a filesystem. The fs_ops object must remain valid for the
 	// lifetime of the registration.
 	bool registerfs(uint64_t* fsid, fs_ops* ops);
+	
+	uint64_t nextfsid_grabber(void);
 }

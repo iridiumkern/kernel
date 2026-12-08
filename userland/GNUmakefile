@@ -1,23 +1,39 @@
 CC := clang
 LD := ld.lld
 
+ARCH := x86_64
 CFLAGS := -Wall -Wextra -Werror -Iinc -fPIE
 LDFLAGS := -T linker.ld -pie
-ARCH = x86_64
 
-SRC := $(shell find src libc/arch/$(ARCH) libc/generic -type f -name '*.c')
-OBJ := $(SRC:.c=.o)
-TARGET := pid0.bin
+OBJ_DIR := obj
+BIN_DIR := build
 
-all: $(TARGET)
+LIBC_SRC := $(shell find libc/arch/$(ARCH) libc/generic -type f -name '*.c')
+LIBC_OBJ := $(patsubst %.c,$(OBJ_DIR)/%.o,$(LIBC_SRC))
 
-$(TARGET): $(OBJ) linker.ld
-	$(LD) $(LDFLAGS) $(OBJ) -o $@
+PROJECTS := $(notdir $(wildcard projects/*))
+TARGETS  := $(foreach p,$(PROJECTS),$(BIN_DIR)/$(p).elf)
 
-%.o: %.c
+define PROJECT_RULES
+$(1)_SRC := $(shell find projects/$(1) -type f -name '*.c')
+$(1)_OBJ := $$(patsubst %.c,$(OBJ_DIR)/%.o,$$($(1)_SRC))
+
+$(BIN_DIR)/$(1).elf: $$($(1)_OBJ) $(LIBC_OBJ) linker.ld | $(BIN_DIR)
+	$$(LD) $$(LDFLAGS) $$($(1)_OBJ) $(LIBC_OBJ) -o $$@
+endef
+
+$(foreach p,$(PROJECTS),$(eval $(call PROJECT_RULES,$(p))))
+
+all: $(TARGETS)
+
+$(OBJ_DIR) $(BIN_DIR):
+	mkdir -p $@
+
+$(OBJ_DIR)/%.o: %.c | $(OBJ_DIR)
+	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 clean:
-	rm -f $(OBJ) $(TARGET)
+	rm -rf $(OBJ_DIR) $(BIN_DIR) pid0.bin
 
 .PHONY: all clean
