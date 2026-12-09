@@ -133,7 +133,7 @@ __attribute__((noreturn)) void _start(void) {
 	hexdump(randomdata, 64);
 
 	// Allocate a small stack for both.
-	// Stack is only 512 bytes large.
+	// Stack is only 4096 bytes large.
 	// Big enough for ts tho lol.
 	uint8_t stacka[4096] = {0};
 	uint8_t stackb[4096] = {0};
