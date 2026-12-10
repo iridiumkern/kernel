@@ -161,7 +161,9 @@ extern "C" uint64_t apisyscall(uint64_t arg1, uint64_t arg2, uint64_t arg3, uint
 				ret = false;
 				goto endfunc;
 			}
+			usermemoryacc();
 			ret = security::crypto::csprng_getrand(buffer);
+			usermemorylock();
 		}
 	} else if (arg1 == 3) {
 		// Process Management
@@ -176,7 +178,9 @@ extern "C" uint64_t apisyscall(uint64_t arg1, uint64_t arg2, uint64_t arg3, uint
 			// Arg3 is the FSID
 			// Arg4 is a 512byte (max) string.
 			// Arg4 should be NULL terminated, however its checked if the 512bytes are allocated first.
+			usermemoryacc();
 			ret = spawn_proc_from_fs(arg3, arg4);
+			usermemorylock();
 		} else if (arg2 == 1) {
 			// Spawns a thread.
 			// Pass it the Instruction Pointer and the Stack Pointer
@@ -184,14 +188,17 @@ extern "C" uint64_t apisyscall(uint64_t arg1, uint64_t arg2, uint64_t arg3, uint
 			// Arg4 Stack Pointer
 			// Returns True/False value.
 
+			usermemoryacc();
 			// Gets current PID to add the new thread to.
 			thread_t* curthrd = get_current_thread();
 			if (curthrd == NULL) {
+				usermemorylock();
 				kpanic("Userland is running, but there is no current thread ??");
 			}
 			thread_t* newthrd = addthrd(curthrd->owner->pid);
 			if (newthrd == NULL) {
 				ret = false;
+				usermemorylock();
 				goto endfunc;
 			}
 
@@ -200,6 +207,7 @@ extern "C" uint64_t apisyscall(uint64_t arg1, uint64_t arg2, uint64_t arg3, uint
 			newthrd->stack_ptr = arg4;
 			newthrd->state = THREAD_READY;
 			ret = true;
+			usermemorylock();
 		}
 	}
 
