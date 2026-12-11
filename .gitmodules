@@ -1,3 +1,6 @@
 [submodule "src/generic/lib/flanterm"]
 	path = src/generic/lib/flanterm
 	url = https://github.com/Mintsuki/Flanterm
+[submodule "src/arch/x86_64/generic/extern/udis86"]
+	path = src/arch/x86_64/generic/extern/udis86
+	url = https://github.com/iridiumkern/udis86
