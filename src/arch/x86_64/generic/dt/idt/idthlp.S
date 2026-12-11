@@ -1,10 +1,18 @@
+.macro isr_common
+	mov rdi, rsp          # frame pointer arg, taken before any further pushes
+	push rbp
+	mov rbp, rsp          # remember the real rsp
+	and rsp, -16          # ABI alignment
+	cld                   # ABI requires DF=0 at calls
+	call exception_handler
+	mov rsp, rbp
+	pop rbp
+.endm
+
 .macro isr_err_stub num
 isr_stub_\num:
 	push \num
-
-	mov rdi, rsp
-	call exception_handler
-
+	isr_common
 	add rsp, 16
 	iretq
 .endm
@@ -13,10 +21,7 @@ isr_stub_\num:
 isr_stub_\num:
 	push 8675309
 	push \num
-
-	mov rdi, rsp
-	call exception_handler
-
+	isr_common
 	add rsp, 16
 	iretq
 .endm

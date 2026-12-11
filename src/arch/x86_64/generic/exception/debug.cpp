@@ -3,7 +3,7 @@
 #else
 
 #include "../../../../generic/lib/flanterm/src/flanterm.h"
-#include "../dt/idt/exception.h"
+#include <x86_64/exception.h>
 #include <x86_64/io.hpp>
 #include <stdio.h>
 #include <stdint.h>
@@ -246,6 +246,7 @@ namespace debug {
 			printf("  clear       Clears the screen\n");
 			printf("  dumpctx     Dumps arch CTX\n");
 			printf("  rewindstack Dumps callstack\n");
+			printf("  disasm      Disassembles code\n");
 		} else if (!strcmp(argv[0], "halt")) {
 			printf("Halting...\n");
 
@@ -259,6 +260,15 @@ namespace debug {
 			dumpframectx(frame);
 		} else if (!strcmp(argv[0], "rewindstack")) {
 			dumpstack(argv, argc);
+		} else if (!strcmp(argv[0], "disasm")) {
+			// A bunch of code to disassemble shit, yayyyyyyy
+			if (argc != 2) {
+				printf("USAGE: disasm [address] [length, bytes]\n");
+				printf("Optional Flags:\n");
+				printf("  --att: Enables ATT syntax\n");
+				return;
+			}
+
 		} else {
 			printf("Unknown command: %s\n", argv[0]);
 		}

@@ -1,5 +1,5 @@
 #include "../../src/generic/lib/flanterm/src/flanterm.h"
-#include "exception.h"
+#include <x86_64/exception.h>
 #include <stdio.h>
 
 extern struct flanterm_context *flantermctx;
