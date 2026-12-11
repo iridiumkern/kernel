@@ -1,7 +1,7 @@
 #include <acpi/facp.hpp>
 #include <acpi/sdt.hpp>
 #include <kernel.hpp>
-#include <stdio.hpp>
+#include <stdio.h>
 #include <panic.hpp>
 
 namespace acpi {

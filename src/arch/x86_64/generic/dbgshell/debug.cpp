@@ -5,7 +5,7 @@
 #include "../../../../generic/lib/flanterm/src/flanterm.h"
 #include "../dt/idt/exception.h"
 #include <x86_64/io.hpp>
-#include <stdio.hpp>
+#include <stdio.h>
 #include <stdint.h>
 #include <stddef.h>
 #include <string.h>

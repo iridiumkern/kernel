@@ -14,7 +14,7 @@
 #include <stdlib.hpp>
 #include <kernel.hpp>
 #include <limine.hpp>
-#include <stdio.hpp>
+#include <stdio.h>
 
 #include <sec/random.hpp>
 #include <scheduler.hpp>

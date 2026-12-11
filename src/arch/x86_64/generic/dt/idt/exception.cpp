@@ -1,6 +1,6 @@
 #include "../../src/generic/lib/flanterm/src/flanterm.h"
 #include "exception.h"
-#include <stdio.hpp>
+#include <stdio.h>
 
 extern struct flanterm_context *flantermctx;
 extern void TraceStackTrace(unsigned int MaxFrames);

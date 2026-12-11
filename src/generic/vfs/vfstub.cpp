@@ -13,7 +13,7 @@
 #include <scheduler.hpp>
 #include <stdlib.hpp>
 #include <panic.hpp>
-#include <stdio.hpp>
+#include <stdio.h>
 #include <debug.hpp>
 #include <string.h>
 #include <stdint.h>

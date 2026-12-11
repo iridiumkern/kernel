@@ -1,6 +1,6 @@
 #include <acpi/madt.hpp>
 #include <x86_64/io.hpp>
-#include <stdio.hpp>
+#include <stdio.h>
 #include <panic.hpp>
 #include <stdint.h>
 #include <stddef.h>

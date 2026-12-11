@@ -1,4 +1,4 @@
-#include <stdio.hpp>
+#include <stdio.h>
 
 const char logo[] =
 	" /$$$$$$	   /$$	   /$$ /$$			\n"

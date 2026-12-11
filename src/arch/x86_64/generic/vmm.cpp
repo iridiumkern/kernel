@@ -1,7 +1,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <stddef.h>
-#include <stdio.hpp>
+#include <stdio.h>
 #include <panic.hpp>
 
 #include <x86_64/vmm.hpp>

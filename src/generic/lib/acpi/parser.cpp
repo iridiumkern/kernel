@@ -6,7 +6,7 @@
 #include <acpi/types.hpp>
 #include <limine.hpp>
 #include <stdbool.h>
-#include <stdio.hpp>
+#include <stdio.h>
 #include <panic.hpp>
 #include <string.h>
 #include <stddef.h>

@@ -1,7 +1,7 @@
 #include <acpi/madt.hpp>
 #include <x86_64/io.hpp>
 #include <panic.hpp>
-#include <stdio.hpp>
+#include <stdio.h>
 #include <stdint.h>
 #include <stddef.h>
 
