@@ -175,7 +175,7 @@ static void vformat(fmt_sink *s, const char *fmt, va_list ap) {
 				char sign = plus ? '+' : (space ? ' ' : 0);
 				uint64_t u = (uint64_t)v;
 				if (v < 0) { sign = '-'; u = 0 - u; }
-				emit_num(s, u, 10, false, sign, nullptr, width, zero && !left, left);
+				emit_num(s, u, 10, false, sign, NULL, width, zero && !left, left);
 				break;
 			}
 			case 'u':
@@ -189,7 +189,7 @@ static void vformat(fmt_sink *s, const char *fmt, va_list ap) {
 				else               v = va_arg(ap, unsigned int);
 
 				unsigned base = (*fmt == 'u') ? 10 : (*fmt == 'o') ? 8 : 16;
-				const char *prefix = nullptr;
+				const char *prefix = NULL;
 				if (alt && v) {
 					if      (*fmt == 'x') prefix = "0x";
 					else if (*fmt == 'X') prefix = "0X";
@@ -216,7 +216,7 @@ static void vformat(fmt_sink *s, const char *fmt, va_list ap) {
 }
 
 extern "C" int vprintf(const char *fmt, va_list args) {
-	fmt_sink s = { sink_console, nullptr, 0, 0 };
+	fmt_sink s = { sink_console, NULL, 0, 0 };
 	vformat(&s, fmt, args);
 	return (int)s.n;
 }
