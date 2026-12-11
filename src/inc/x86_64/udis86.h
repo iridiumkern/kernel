@@ -26,8 +26,8 @@
 #ifndef UDIS86_H
 #define UDIS86_H
 
-#include "src/arch/x86_64/generic/libudis86/types.h"
-#include "src/arch/x86_64/generic/libudis86/extern.h"
-#include "src/arch/x86_64/generic/libudis86/itab.h"
+#include "../../arch/x86_64/generic/extern/udis86/libudis86/types.h"
+#include "../../arch/x86_64/generic/extern/udis86/libudis86/extern.h"
+#include "../../arch/x86_64/generic/extern/udis86/libudis86/itab.h"
 
 #endif

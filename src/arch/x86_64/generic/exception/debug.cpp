@@ -4,6 +4,8 @@
 
 #include "../../../../generic/lib/flanterm/src/flanterm.h"
 #include <x86_64/exception.h>
+#include <x86_64/udis86.h>
+#include <sec/memory.hpp>
 #include <x86_64/io.hpp>
 #include <stdio.h>
 #include <stdint.h>
@@ -14,6 +16,48 @@ extern flanterm_context *flantermctx;
 #define DEBUG_INPUT_SIZE 128
 
 extern void TraceStackTrace(unsigned int MaxFrames);
+
+static bool parse_hex_u64(const char *s, uint64_t *out) {
+	if (s[0] == '0' && (s[1] == 'x' || s[1] == 'X'))
+		s += 2;
+
+	if (!*s) return false;               // nothing after the prefix
+
+	uint64_t v = 0;
+	int digits = 0;
+
+	for (; *s; s++) {
+		uint8_t d;
+		if      (*s >= '0' && *s <= '9') d = *s - '0';
+		else if (*s >= 'a' && *s <= 'f') d = *s - 'a' + 10;
+		else if (*s >= 'A' && *s <= 'F') d = *s - 'A' + 10;
+		else return false;               // invalid character
+
+		if (++digits > 16) return false; // would overflow 64 bits (leading zeros count too; strip them if you care)
+		v = (v << 4) | d;
+	}
+
+	*out = v;
+	return true;
+}
+
+static bool parse_dec_u64(const char *s, uint64_t *out) {
+	if (!*s) return false;
+
+	uint64_t v = 0;
+
+	for (; *s; s++) {
+		if (*s < '0' || *s > '9') return false;
+		uint64_t d = (uint64_t)(*s - '0');
+
+		// v * 10 + d must fit in 64 bits
+		if (v > (UINT64_MAX - d) / 10) return false;
+		v = v * 10 + d;
+	}
+
+	*out = v;
+	return true;
+}
 
 namespace debug {
 	static char input[DEBUG_INPUT_SIZE];
@@ -261,14 +305,50 @@ namespace debug {
 		} else if (!strcmp(argv[0], "rewindstack")) {
 			dumpstack(argv, argc);
 		} else if (!strcmp(argv[0], "disasm")) {
-			// A bunch of code to disassemble shit, yayyyyyyy
-			if (argc != 2) {
+			if (argc != 3) {
 				printf("USAGE: disasm [address] [length, bytes]\n");
-				printf("Optional Flags:\n");
-				printf("  --att: Enables ATT syntax\n");
 				return;
 			}
-
+		
+			uint64_t addr = 0;
+			uint64_t length = 0;
+			if (!parse_hex_u64(argv[1], &addr)) {
+				printf("Failed to parse addr (hex)!\n");
+				return;
+			}
+			if (!parse_dec_u64(argv[2], &length)) {
+				printf("Failed to parse length (decimal)!\n");
+				return;
+			}
+			if (length == 0) {
+				printf("Length must be greater than 0!\n");
+				return;
+			}
+			if (addr + length < addr) {
+				printf("Range wraps around the address space!\n");
+				return;
+			}
+		
+			// Must be mapped, and must not be userland
+			if (!security::memory::range_is_mapped(addr, length) || security::memory::range_is_user(addr, length)) {
+				printf("Memory not mapped or is userland!\n");
+				return;
+			}
+		
+			struct ud udinfo;
+			ud_init(&udinfo);
+			ud_set_mode(&udinfo, 64);
+			ud_set_syntax(&udinfo, UD_SYN_INTEL);
+			ud_set_pc(&udinfo, addr);
+			ud_set_input_buffer(&udinfo, (const uint8_t *)addr, (size_t)length);
+		
+			while (ud_disassemble(&udinfo)) {
+				if (ud_insn_mnemonic(&udinfo) == UD_Iinvalid) {
+					printf("%016lx  %-30s  (bad)\n", (unsigned long)ud_insn_off(&udinfo), ud_insn_hex(&udinfo));
+					continue;
+				}
+				printf("%016lx  %-30s  %s\n", (unsigned long)ud_insn_off(&udinfo), ud_insn_hex(&udinfo), ud_insn_asm(&udinfo));
+			}
 		} else {
 			printf("Unknown command: %s\n", argv[0]);
 		}
