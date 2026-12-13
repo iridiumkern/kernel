@@ -89,6 +89,10 @@ __attribute__((noreturn)) void _start(void) {
 	puts("Hello from PID0!\n");
 
 	// Create kernelinfo/test2.log
+	if (!makefolder("kernelinfo", 0)) {
+		puts("Could not create folder!\n");
+		while(1);
+	}
 	if (!makefile("kernelinfo/test2.log", 0)) {
 		puts("Could not create file!\n");
 		while(1);

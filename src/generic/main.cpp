@@ -10,6 +10,7 @@
  */
 
 #include "lib/flanterm/src/flanterm_backends/fb.h"
+#include "sec/memory.hpp"
 #include <acpi/sdp.hpp>
 #include <stdlib.hpp>
 #include <kernel.hpp>
@@ -182,6 +183,10 @@ extern "C" void kmain(void) {
 		// Kernel should only have one module, a tar file
 		kpanic("Passed more than one file! Only file should be userland.tar!\n");
 	}
+
+	// Allow user memory access
+	security::memory::accusermem();
+
 	tar_init((uintptr_t)(module_request.response->modules[0]->address));
 	struct tar_wrapper *usr = tar_getfile("init.elf");
 	if (usr == NULL) {
@@ -221,6 +226,9 @@ extern "C" void kmain(void) {
 	if (!setcurthrd(thrd)) {
 		kpanic("Failed to set current thread!\n");
 	}
+
+	// Stop kernel from touching userland memory
+	security::memory::lockusermem();
 
 	jump_usermode(thrd->instruction_ptr, thrd->stack_ptr);
 	#endif

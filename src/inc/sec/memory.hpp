@@ -34,5 +34,19 @@ namespace security {
 		 * @return false The memory range is not user
 		 */
 		bool range_is_user(uintptr_t start, uintptr_t size);
+
+		static inline void accusermem(void) {
+		    // Set AC bit in RFLAGS register.
+			#ifdef __x86_64__
+		    __asm__ volatile ("stac" ::: "cc");
+			#endif
+		}
+
+		static inline void lockusermem(void) {
+		    // Clear AC bit in RFLAGS register.
+			#ifdef __x86_64__
+		    __asm__ volatile ("clac" ::: "cc");
+			#endif
+		}
 	}
 }

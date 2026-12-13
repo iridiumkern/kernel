@@ -89,6 +89,7 @@ static const char* decode_exception(uint64_t exception) {
 }
 
 extern "C" void debug_shell_enter(struct interrupt_frame *frame);
+extern void print_logo(void);
 
 extern "C" void exception_handler(struct interrupt_frame *frame) {
 	__asm("cli");
@@ -109,6 +110,8 @@ extern "C" void exception_handler(struct interrupt_frame *frame) {
 
 	flanterm_set_text_bg(flantermctx, 4, false);
 	flanterm_clear(flantermctx, true);
+
+	print_logo();
 
 	printf("EXCEPTION!\n");
 	printf("Exception:  %s (%lu)\n", decode_exception(frame->exception_code), frame->exception_code);

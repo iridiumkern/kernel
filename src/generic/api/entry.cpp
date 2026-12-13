@@ -51,6 +51,9 @@ static uint64_t spawn_proc_from_fs(uint64_t fsid, uint64_t path_addr) {
 }
 
 extern "C" uint64_t apisyscall(uint64_t arg1, uint64_t arg2, uint64_t arg3, uint64_t arg4, uint64_t arg5, uint64_t arg6) {
+	// Unlocks user memory access
+	accusermem();
+
 	uint64_t ret = 0;
 	(void)arg5;
 	(void)arg6;
@@ -164,5 +167,7 @@ extern "C" uint64_t apisyscall(uint64_t arg1, uint64_t arg2, uint64_t arg3, uint
 	}
 
 	endfunc:
+	// Relocks kernel level user memory access
+	lockusermem();
 	return ret;
 }

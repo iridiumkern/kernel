@@ -443,34 +443,6 @@ namespace {
 				return false;
 			}
 
-			struct node* kernelinfo =
-				create_node(rootnode, "kernelinfo", 10, true, 1);
-			if (kernelinfo == NULL)
-				kpanic("FAILED TO CREATE KERNELINFO!");
-
-			if (backtrack_from_path("kernelinfo") != kernelinfo)
-				kpanic("RAMFS BACKTRACK CODE FAILED!");
-
-			struct node* testlog =
-				create_node(kernelinfo, "test.log", 8, false, 1);
-			if (testlog == NULL)
-				kpanic("FAILED TO MAKE TESTLOG!");
-
-			const char* teststr = "Test Log!\n";
-			size_t teststrlen = strlen(teststr);
-			uint8_t* data = (uint8_t*)malloc(teststrlen);
-			if (data == NULL)
-				kpanic("FAILED TO ALLOCATE TESTLOG DATA!");
-
-			memcpy(data, teststr, teststrlen);
-			testlog->data = data;
-			testlog->size = teststrlen;
-
-			struct node* log = backtrack_from_path("kernelinfo/test.log");
-			if (log == NULL || log != testlog)
-				kpanic("Backtrack code failed when grabbing test log!");
-
-			debug::hexdump(log->data, log->size);
 			return true;
 		}
 	}
