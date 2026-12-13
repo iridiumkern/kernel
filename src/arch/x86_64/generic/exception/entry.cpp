@@ -99,15 +99,6 @@ extern "C" void exception_handler(struct interrupt_frame *frame) {
 		return;
 	}
 
-	// Do some checks (is it SMAP & are we permissive)
-	if (krnl.permissive_sec && frame->exception_code == 14) {
-		// See if its a SMAP fault (accessing userland memory from the kernel)
-		// In the future we are going to do some trickery to fix it
-		// But for now it is empty
-		if (is_smap_violation(frame)) {
-		}
-	}
-
 	flanterm_set_text_bg(flantermctx, 4, false);
 	flanterm_clear(flantermctx, true);
 
@@ -125,6 +116,9 @@ extern "C" void exception_handler(struct interrupt_frame *frame) {
 	}
 	if (frame->exception_code == 14) {
 		printf("CR2:	 0x%lx\n", read_cr2());
+		if (is_smap_violation(frame)) {
+			printf("SMAP Violation!\n");
+		}
 	}
 
 	TraceStackTrace(10);

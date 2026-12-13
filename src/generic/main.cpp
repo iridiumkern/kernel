@@ -143,6 +143,21 @@ extern "C" void kmain(void) {
 	#ifdef DEBUG
 	printf("This build was compiled as a DEBUG build and therefore should not be used for any security purposes, key generation and other such things are likely able to be compromised!\n");
 	#endif
+
+	bool shouldcrash = false;
+
+	// Checks provided kernel flags
+	if (cmdline_request.response != NULL) {
+		if (cmdline_request.response->cmdline != NULL) {
+			const char* cmdline = cmdline_request.response->cmdline;
+			if (strstr(cmdline, "--crash")) {
+				shouldcrash = true;
+			}
+			if (strstr(cmdline, "--permissive")) {
+				krnl.permissive_sec = true;
+			}
+		}
+	}
 	
 	// System init
 	kinit();
@@ -160,24 +175,15 @@ extern "C" void kmain(void) {
 	acpi::parse_acpi();
 
 	vfs::vfs_init();
-	
-	// Checks provided kernel flags
-	if (cmdline_request.response != NULL) {
-		if (cmdline_request.response->cmdline != NULL) {
-			const char* cmdline = cmdline_request.response->cmdline;
-			if (strstr(cmdline, "--crash")) {
-				#ifdef __x86_64__
-				__asm("ud2");
-				#else
-				kpanic("Kernel told to crash!");
-				#endif
-			}
-			if (strstr(cmdline, "--permissive")) {
-				krnl.permissive_sec = true;
-			}
-		}
-	}
 
+	if (shouldcrash) {
+		#ifdef __x86_64__
+		__asm("ud2");
+		#else
+		kpanic("Kernel told to crash!");
+		#endif
+	}
+	
 	// Load userland.tar
 	if (module_request.response->module_count != 1) {
 		// Kernel should only have one module, a tar file

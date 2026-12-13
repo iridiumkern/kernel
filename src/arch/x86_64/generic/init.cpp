@@ -1,4 +1,5 @@
 #include <x86_64/cpuid.hpp>
+#include <kernel.hpp>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -63,8 +64,11 @@ static inline void enable_smapsmep(void) {
 }
 
 void kinit(void) {
-	enable_smapsmep();
-	
+	// Do not enable SMAP if the kernel is told to be permissive
+	if (!krnl.permissive_sec) {
+		enable_smapsmep();
+	}
+
 	gdt_init((uint64_t)(kernel_stack + sizeof(kernel_stack)));
 
 	PIC_disable();
