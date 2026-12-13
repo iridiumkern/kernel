@@ -164,12 +164,15 @@ extern "C" void kmain(void) {
 	if (cmdline_request.response != NULL) {
 		if (cmdline_request.response->cmdline != NULL) {
 			const char* cmdline = cmdline_request.response->cmdline;
-			if (strstr(cmdline, "crash")) {
+			if (strstr(cmdline, "--crash")) {
 				#ifdef __x86_64__
 				__asm("ud2");
 				#else
 				kpanic("Kernel told to crash!");
 				#endif
+			}
+			if (strstr(cmdline, "--permissive")) {
+				krnl.permissive_sec = true;
 			}
 		}
 	}

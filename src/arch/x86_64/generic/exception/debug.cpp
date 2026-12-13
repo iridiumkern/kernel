@@ -1,7 +1,4 @@
-#ifndef DEBUG
 #include <panic.hpp>
-#else
-
 #include "../../../../generic/lib/flanterm/src/flanterm.h"
 #include <x86_64/exception.h>
 #include <x86_64/udis86.h>
@@ -17,7 +14,7 @@ extern flanterm_context *flantermctx;
 
 extern void TraceStackTrace(unsigned int MaxFrames);
 
-static bool parse_hex_u64(const char *s, uint64_t *out) {
+bool parse_hex_u64(const char *s, uint64_t *out) {
 	if (s[0] == '0' && (s[1] == 'x' || s[1] == 'X'))
 		s += 2;
 
@@ -41,7 +38,7 @@ static bool parse_hex_u64(const char *s, uint64_t *out) {
 	return true;
 }
 
-static bool parse_dec_u64(const char *s, uint64_t *out) {
+bool parse_dec_u64(const char *s, uint64_t *out) {
 	if (!*s) return false;
 
 	uint64_t v = 0;
@@ -59,15 +56,15 @@ static bool parse_dec_u64(const char *s, uint64_t *out) {
 	return true;
 }
 
-namespace debug {
-	static char input[DEBUG_INPUT_SIZE];
-	static size_t input_pos = 0;
+namespace {
+	char input[DEBUG_INPUT_SIZE];
+	size_t input_pos = 0;
 
-	static bool shift = false;
-	static bool capslock = false;
-	static bool extended = false;
+	bool shift = false;
+	bool capslock = false;
+	bool extended = false;
 
-	static char decode_scancode(uint8_t scancode) {
+	char decode_scancode(uint8_t scancode) {
 		bool released = scancode & 0x80;
 		scancode &= 0x7F;
 
@@ -211,7 +208,7 @@ namespace debug {
 		return true;
 	}
 
-	static bool keyboard_poll(char* output) {
+	bool keyboard_poll(char* output) {
 		uint8_t status = inb(0x64);
 
 		if (!(status & 1))
@@ -229,7 +226,7 @@ namespace debug {
 		return *output != 0;
 	}
 
-	static void dumpframectx(const struct interrupt_frame *frame) {
+	void dumpframectx(const struct interrupt_frame *frame) {
 		printf("EXCEPTION!\n");
 		printf("Exception:  %lu\n", frame->exception_code);
 		printf("Error code: %lu\n", frame->errorcode);
@@ -242,7 +239,7 @@ namespace debug {
 		}
 	}
 
-	static void dumpstack(char* argv[8], size_t argc) {
+	void dumpstack(char* argv[8], size_t argc) {
 		if (argc != 2) {
 			printf("USAGE: rewindstack [rewind count]\n");
 			return;
@@ -256,7 +253,7 @@ namespace debug {
 		TraceStackTrace(rewindcount);
 	}
 
-	static void execute_command(char* command, const struct interrupt_frame *frame) {
+	void execute_command(char* command, const struct interrupt_frame *frame) {
 		(void)frame;
 		char* argv[8];
 		size_t argc = 0;
@@ -354,7 +351,7 @@ namespace debug {
 		}
 	}
 
-	static void shell_loop(struct interrupt_frame *frame) {
+	void shell_loop(struct interrupt_frame *frame) {
 		printf("\nIridium Debug Shell\n");
 		printf("Type 'help' for commands.\n\n");
 		printf("> ");
@@ -398,7 +395,5 @@ namespace debug {
 }
 
 extern "C" void debug_shell_enter(struct interrupt_frame *frame) {
-	debug::shell_loop(frame);
+	shell_loop(frame);
 }
-
-#endif

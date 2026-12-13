@@ -8,30 +8,6 @@
 
 using namespace security::memory;
 
-#ifdef __x86_64__
-#define CPUID_7_EBX_SMAP (1U << 20)
-
-static inline bool cpu_has_smap(void) {
-	uint32_t eax, ebx, ecx, edx;
-
-	__asm("cpuid" : "=a"(eax), "=b"(ebx), "=c"(ecx), "=d"(edx) : "a"(7), "c"(0));
-
-	return (ebx & CPUID_7_EBX_SMAP) != 0;
-}
-#endif
-
-static inline void usermemoryacc(void) {
-	#ifdef __x86_64__
-	if (cpu_has_smap()) __asm("stac" ::: "memory");
-	#endif
-}
-
-static inline void usermemorylock(void) {
-	#ifdef __x86_64__
-	if (cpu_has_smap()) __asm("clac" ::: "memory");
-	#endif
-}
-
 static uint64_t spawn_proc_from_fs(uint64_t fsid, uint64_t path_addr) {
 	static const size_t SPAWN_PATH_MAX = 512;
 
@@ -40,8 +16,6 @@ static uint64_t spawn_proc_from_fs(uint64_t fsid, uint64_t path_addr) {
 
 	if (!range_is_mapped(path_addr, SPAWN_PATH_MAX) || !range_is_user(path_addr, SPAWN_PATH_MAX))
 		return (uint64_t)-1;
-
-	usermemoryacc();
 
 	const char *uptr = (const char *)(uintptr_t)path_addr;
 	bool has_nul = false;
@@ -55,8 +29,6 @@ static uint64_t spawn_proc_from_fs(uint64_t fsid, uint64_t path_addr) {
 			break;
 		}
 	}
-
-	usermemorylock();
 
 	if (!has_nul)
 		return (uint64_t)-1;
@@ -82,63 +54,49 @@ extern "C" uint64_t apisyscall(uint64_t arg1, uint64_t arg2, uint64_t arg3, uint
 	uint64_t ret = 0;
 	(void)arg5;
 	(void)arg6;
-	// VFS stuff
 	if (arg1 == 0) {
 		if (arg2 == 0) {
 			// Open File
 			// Arg3 is the string to open
 			// Arg4 is the Filesystem ID
-			usermemoryacc();
 			uint64_t fd = 0;
 
 			if (vfs::open(&fd, (const char*)arg3, arg4))
 				ret = fd;
 			else
 				ret = 0;
-			usermemorylock();
 		} else if (arg2 == 1) {
 			// Read File
 			// Arg3 is the file descriptor
 			// Arg4 is the buffer
 			// Arg5 is the buffer length
-			usermemoryacc();
 			ret = vfs::read(arg3, (void*)arg4, arg5);
-			usermemorylock();
 		} else if (arg2 == 2) {
 			// Write file
 			// Arg3 is the file descriptor
 			// Arg4 is the buffer
 			// Arg5 is the buffer length
-			usermemoryacc();
 			ret = vfs::write(arg3, (void*)arg4, arg5, true);
-			usermemorylock();
 		} else if (arg2 == 3) {
 			// Closes a file descriptor
 			ret = vfs::close(arg3);
 		} else if (arg2 == 4) {
 			// Arg3 is the path
 			// Arg4 is the fsid
-			usermemoryacc();
 			ret = vfs::makefile((const char*)arg3, arg4);
-			usermemorylock();
 		} else if (arg2 == 5) {
 			// Arg3 is the path
 			// Arg4 is the fsid
-			usermemoryacc();
 			ret = vfs::makefolder((const char*)arg3, arg4);
-			usermemorylock();
 		} else if (arg2 == 6) {
 			// Arg3 is the path
 			// Arg4 is the fsid
-			usermemoryacc();
 			ret = vfs::destroyfile((const char*)arg3, arg4);
-			usermemorylock();
+			
 		} else if (arg2 == 7) {
 			// Arg3 is the path
 			// Arg4 is the fsid
-			usermemoryacc();
 			ret = vfs::destroyfolder((const char*)arg3, arg4);
-			usermemorylock();
 		}
 	} else if (arg1 == 1) {
 		// Input/Output
@@ -161,9 +119,9 @@ extern "C" uint64_t apisyscall(uint64_t arg1, uint64_t arg2, uint64_t arg3, uint
 				ret = false;
 				goto endfunc;
 			}
-			usermemoryacc();
+			
 			ret = security::crypto::csprng_getrand(buffer);
-			usermemorylock();
+			
 		}
 	} else if (arg1 == 3) {
 		// Process Management
@@ -178,9 +136,7 @@ extern "C" uint64_t apisyscall(uint64_t arg1, uint64_t arg2, uint64_t arg3, uint
 			// Arg3 is the FSID
 			// Arg4 is a 512byte (max) string.
 			// Arg4 should be NULL terminated, however its checked if the 512bytes are allocated first.
-			usermemoryacc();
 			ret = spawn_proc_from_fs(arg3, arg4);
-			usermemorylock();
 		} else if (arg2 == 1) {
 			// Spawns a thread.
 			// Pass it the Instruction Pointer and the Stack Pointer
@@ -188,17 +144,14 @@ extern "C" uint64_t apisyscall(uint64_t arg1, uint64_t arg2, uint64_t arg3, uint
 			// Arg4 Stack Pointer
 			// Returns True/False value.
 
-			usermemoryacc();
 			// Gets current PID to add the new thread to.
 			thread_t* curthrd = get_current_thread();
 			if (curthrd == NULL) {
-				usermemorylock();
 				kpanic("Userland is running, but there is no current thread ??");
 			}
 			thread_t* newthrd = addthrd(curthrd->owner->pid);
 			if (newthrd == NULL) {
 				ret = false;
-				usermemorylock();
 				goto endfunc;
 			}
 
@@ -207,7 +160,6 @@ extern "C" uint64_t apisyscall(uint64_t arg1, uint64_t arg2, uint64_t arg3, uint
 			newthrd->stack_ptr = arg4;
 			newthrd->state = THREAD_READY;
 			ret = true;
-			usermemorylock();
 		}
 	}
 

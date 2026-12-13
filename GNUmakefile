@@ -123,5 +123,5 @@ clean:
 
 qemu:
 ifeq ($(ARCH),x86_64)
-	qemu-system-x86_64 -hda $(IMAGE) -serial file:serial.log -bios /usr/share/OVMF/x64/OVMF_CODE.fd -m 512M -monitor stdio
+	qemu-system-x86_64 -hda $(IMAGE) -serial file:serial.log -bios /usr/share/OVMF/x64/OVMF_CODE.fd -m 512M -monitor stdio -cpu max,+smap,+smep
 endif

@@ -1,6 +1,7 @@
 #include <x86_64/cpuid.hpp>
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 
 #define CR4_SMEP (1ULL << 20)
 #define CR4_SMAP (1ULL << 21)
@@ -49,8 +50,14 @@ static inline void enable_smapsmep(void) {
 
 	uint64_t cr4 = read_cr4();
 
-	if (ebx & (1U << 7)) cr4 |= CR4_SMEP;
-	if (ebx & (1U << 20)) cr4 |= CR4_SMAP;
+	if (ebx & (1U << 7)) {
+		cr4 |= CR4_SMEP;
+		printf("Enabled SMEP\n");
+	}
+	if (ebx & (1U << 20)) {
+		cr4 |= CR4_SMAP;
+		printf("Enabled SMAP\n");
+	}
 
 	write_cr4(cr4);
 }

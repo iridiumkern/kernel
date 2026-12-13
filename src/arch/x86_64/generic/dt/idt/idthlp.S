@@ -1,12 +1,65 @@
 .macro isr_common
-	mov rdi, rsp          # frame pointer arg, taken before any further pushes
-	push rbp
-	mov rbp, rsp          # remember the real rsp
-	and rsp, -16          # ABI alignment
-	cld                   # ABI requires DF=0 at calls
-	call exception_handler
-	mov rsp, rbp
-	pop rbp
+    # Save all 15 general-purpose registers.
+    push rax
+    push rbx
+    push rcx
+    push rdx
+    push rbp
+    push rsi
+    push rdi
+    push r8
+    push r9
+    push r10
+    push r11
+    push r12
+    push r13
+    push r14
+    push r15
+
+    # Pass pointer to the original interrupt frame.
+    # 15 registers * 8 bytes = 120 bytes.
+    lea rdi, [rsp + 120]
+
+    # Remember our saved-register stack position.
+    # RBX is callee-saved by the SysV ABI.
+    mov rbx, rsp
+
+    # Align stack to 16 bytes.
+    and rsp, -16
+
+    # Allocate 512-byte FXSAVE area.
+    sub rsp, 512
+
+    # Save x87, MMX, SSE state.
+    fxsave64 [rsp]
+
+    # Clear direction flag for C ABI.
+    cld
+
+    call exception_handler
+
+    # Restore floating-point/SSE state.
+    fxrstor64 [rsp]
+
+    # Restore saved-register stack position.
+    mov rsp, rbx
+
+    # Restore all GPRs.
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop r11
+    pop r10
+    pop r9
+    pop r8
+    pop rdi
+    pop rsi
+    pop rbp
+    pop rdx
+    pop rcx
+    pop rbx
+    pop rax
 .endm
 
 .macro isr_err_stub num
