@@ -104,7 +104,7 @@ extern "C" void exception_handler(struct interrupt_frame *frame) {
 
 	print_logo();
 
-	printf("EXCEPTION!\n");
+	printf("Iridium %s\n", MAJORVER "." MINORVER "-" GIT_HASH " (" GIT_BRANCH ")");
 	printf("Exception:  %s (%lu)\n", decode_exception(frame->exception_code), frame->exception_code);
 	printf("Error code: %lu\n", frame->errorcode);
 	printf("RIP:	 0x%lx\n", frame->rip);
