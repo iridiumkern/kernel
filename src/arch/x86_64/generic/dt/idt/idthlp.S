@@ -16,22 +16,22 @@
     push r14
     push r15
 
-    # Pass pointer to the original interrupt frame.
-    # 15 registers * 8 bytes = 120 bytes.
-    lea rdi, [rsp + 120]
-
-    # Remember our saved-register stack position.
-    # RBX is callee-saved by the SysV ABI.
+    # Preserve the GPR save area.
     mov rbx, rsp
 
     # Align stack to 16 bytes.
     and rsp, -16
 
-    # Allocate 512-byte FXSAVE area.
+    # Allocate 512-byte, 16-byte-aligned FXSAVE area.
     sub rsp, 512
 
     # Save x87, MMX, SSE state.
     fxsave64 [rsp]
+
+    # Move in the interrupt frame, GPRs, and the FXSave area
+    lea rdi, [rbx + 120]
+    mov rsi, rbx
+    mov rdx, rsp
 
     # Clear direction flag for C ABI.
     cld
@@ -41,7 +41,7 @@
     # Restore floating-point/SSE state.
     fxrstor64 [rsp]
 
-    # Restore saved-register stack position.
+    # Restore original GPR save area pointer.
     mov rsp, rbx
 
     # Restore all GPRs.

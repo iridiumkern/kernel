@@ -1,5 +1,4 @@
-#ifndef STDIO_H
-#define STDIO_H
+#pragma once
 
 #include <stddef.h>
 #include <stdint.h>
@@ -20,5 +19,3 @@ void puts(const char *str);
 char getchar(void);
 int vprintf(const char *fmt, va_list args);
 int printf(const char *fmt, ...);
-
-#endif

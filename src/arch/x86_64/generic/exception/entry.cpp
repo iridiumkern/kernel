@@ -2,6 +2,7 @@
 #include <x86_64/exception.h>
 #include <sec/memory.hpp>
 #include <kernel.hpp>
+#include <debug.hpp>
 #include <stdio.h>
 
 extern struct flanterm_context *flantermctx;
@@ -91,7 +92,7 @@ static const char* decode_exception(uint64_t exception) {
 extern "C" void debug_shell_enter(struct interrupt_frame *frame);
 extern void print_logo(void);
 
-extern "C" void exception_handler(struct interrupt_frame *frame) {
+extern "C" void exception_handler(struct interrupt_frame *frame, struct gpr_state *gprs, struct fxsave_state *fxsave) {
 	__asm("cli");
 	if (frame->exception_code == 1) {
 		// Debug, returns for now
@@ -120,6 +121,27 @@ extern "C" void exception_handler(struct interrupt_frame *frame) {
 			printf("SMAP Violation!\n");
 		}
 	}
+
+	// Dump the GPRs & the raw hex of the FXSave state (cant be bothered to setup its decoding rn)
+
+	printf("GPRs:");
+	printf("  RAX: 0x%016lx\n", gprs->rax);
+	printf("  RBX: 0x%016lx\n", gprs->rbx);
+	printf("  RCX: 0x%016lx\n", gprs->rcx);
+	printf("  RDX: 0x%016lx\n", gprs->rdx);
+	printf("  RBP: 0x%016lx\n", gprs->rbp);
+	printf("  RSI: 0x%016lx\n", gprs->rsi);
+	printf("  RDI: 0x%016lx\n", gprs->rdi);
+	printf("  R8:  0x%016lx\n", gprs->r8);
+	printf("  R9:  0x%016lx\n", gprs->r9);
+	printf("  R10: 0x%016lx\n", gprs->r10);
+	printf("  R11: 0x%016lx\n", gprs->r11);
+	printf("  R12: 0x%016lx\n", gprs->r12);
+	printf("  R13: 0x%016lx\n", gprs->r13);
+	printf("  R14: 0x%016lx\n", gprs->r14);
+	printf("  R15: 0x%016lx\n", gprs->r15);
+
+	debug::hexdump(fxsave, 512);
 
 	TraceStackTrace(10);
 

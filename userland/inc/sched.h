@@ -1,5 +1,4 @@
-#ifndef SCHED_H
-#define SCHED_H
+#pragma once
 
 #include <stdint.h>
 
@@ -34,5 +33,3 @@ static inline void spin_unlock(volatile uint32_t *lock) {
     #endif
     *lock = 0;
 }
-
-#endif

@@ -18,7 +18,7 @@ bool parse_hex_u64(const char *s, uint64_t *out) {
 	if (s[0] == '0' && (s[1] == 'x' || s[1] == 'X'))
 		s += 2;
 
-	if (!*s) return false;               // nothing after the prefix
+	if (!*s) return false;
 
 	uint64_t v = 0;
 	int digits = 0;
@@ -28,9 +28,9 @@ bool parse_hex_u64(const char *s, uint64_t *out) {
 		if      (*s >= '0' && *s <= '9') d = *s - '0';
 		else if (*s >= 'a' && *s <= 'f') d = *s - 'a' + 10;
 		else if (*s >= 'A' && *s <= 'F') d = *s - 'A' + 10;
-		else return false;               // invalid character
+		else return false;
 
-		if (++digits > 16) return false; // would overflow 64 bits (leading zeros count too; strip them if you care)
+		if (++digits > 16) return false;
 		v = (v << 4) | d;
 	}
 
@@ -47,7 +47,6 @@ bool parse_dec_u64(const char *s, uint64_t *out) {
 		if (*s < '0' || *s > '9') return false;
 		uint64_t d = (uint64_t)(*s - '0');
 
-		// v * 10 + d must fit in 64 bits
 		if (v > (UINT64_MAX - d) / 10) return false;
 		v = v * 10 + d;
 	}
@@ -220,7 +219,8 @@ namespace {
 			return false;
 		}
 
-		uint8_t scancode = inb(0x60);
+		uint8_t scancode = inb(0x60);// v * 10 + d must fit in 64 bits
+		
 		*output = decode_scancode(scancode);
 
 		return *output != 0;
