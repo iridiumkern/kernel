@@ -21,7 +21,7 @@ KERNEL := $(BUILD)/$(OUTPUT)
 
 LINKER_SCRIPT := $(ARCH_DIR)/linker.lds
 
-CFLAGS := -g -O3 -DDEBUG
+CFLAGS := -g -O0
 LDFLAGS :=
 
 CFLAGS += -DGIT_HASH=\"$(GIT_HASH)\"
@@ -43,7 +43,6 @@ override CFLAGS += \
 	-Wextra \
 	-Werror \
 	-ffreestanding \
-	-fno-stack-check \
 	-fno-PIC \
 	-ffunction-sections \
 	-fdata-sections \
@@ -52,8 +51,7 @@ override CFLAGS += \
 	-fno-omit-frame-pointer
 
 # Security related flags
-override CFLAGS += \
-	-fstack-protector-all
+override CFLAGS +=
 
 CPFLAGS = $(CFLAGS) \
 	-std=c++03 -fno-exceptions -fno-rtti

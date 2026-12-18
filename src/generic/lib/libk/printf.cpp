@@ -6,7 +6,7 @@
 extern struct flanterm_context *flantermctx;
 
 #ifdef __x86_64__
-extern void write_serial(char a);
+extern void write_ser(char a);
 #endif
 
 extern "C" __attribute__((noinline)) void putchar_ft(char c) {
@@ -14,7 +14,7 @@ extern "C" __attribute__((noinline)) void putchar_ft(char c) {
 		char cr = '\r';
 		flanterm_write(flantermctx, &cr, 1);
 		#ifdef __x86_64__
-		write_serial(cr);
+		//write_serial(cr);
 		#endif
 	}
 
@@ -22,18 +22,18 @@ extern "C" __attribute__((noinline)) void putchar_ft(char c) {
 	buf[0] = c;
 	flanterm_write(flantermctx, buf, 1);
 	#ifdef __x86_64__
-	write_serial(buf[0]);
+	//write_serial(buf[0]);
 	#endif
 	if (c == '\b') {
 		char cr = ' ';
 		flanterm_write(flantermctx, &cr, 1);
 		#ifdef __x86_64__
-		write_serial(cr);
+		//write_serial(cr);
 		#endif
 		cr = '\b';
 		flanterm_write(flantermctx, &cr, 1);
 		#ifdef __x86_64__
-		write_serial(cr);
+		//write_serial(cr);
 		#endif
 	}
 	if (c == '\t') {
@@ -41,7 +41,7 @@ extern "C" __attribute__((noinline)) void putchar_ft(char c) {
 		for (int i = 0; i < 4; i++) {
 			flanterm_write(flantermctx, &cr, 1);
 			#ifdef __x86_64__
-			write_serial(cr);
+			//write_serial(cr);
 			#endif
 		}
 	}

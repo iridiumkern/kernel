@@ -20,3 +20,6 @@ typedef struct kernel_info_t {
 
 // Kernel state
 extern kernel_info_t krnl;
+
+// Prints ASCII art of the text "IRIDIUM"
+void print_logo(void);
