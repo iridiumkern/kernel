@@ -1,5 +1,5 @@
 #include <limine.hpp>
-#include <panic.hpp>
+#include <panic.h>
 #include <stdio.h>
 #include <stdint.h>
 #include <stddef.h>

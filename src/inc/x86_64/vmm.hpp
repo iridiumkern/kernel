@@ -39,6 +39,7 @@
 #pragma once
 
 #include <stdint.h>
+#include <stddef.h>
 
 enum PageFlags {
     MAP_PRESENT = 1 << 0,
@@ -82,6 +83,11 @@ namespace VirtualMemoryManager{
     // map physical address to given virtual address
     // after physical and virtual address, you pass flags
     void MapMemory(uint64_t virtualAddress, uint64_t physicalAddress, uint64_t flags);
+
+    void UnmapMemory(uint64_t virtualAddress);
+
+    uint64_t AllocRange(size_t pages);
+    void FreeRange(uint64_t vaddr, size_t pages);
 
     // create page mapping
     void CreatePageMap();

@@ -1,4 +1,4 @@
-#include <panic.hpp>
+#include <panic.h>
 #include <stdint.h>
 
 #define STACK_CHK_GUARD 0x595e9fbd94fda766

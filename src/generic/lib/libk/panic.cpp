@@ -1,11 +1,11 @@
 #include "../flanterm/src/flanterm.h"
-#include <panic.hpp>
+#include <panic.h>
 #include <stdio.h>
 
 extern struct flanterm_context *flantermctx;
 extern void print_logo(void);
 
-__attribute__((noreturn)) void __kpanic(const char *file, const char *func, int line, const char *fmt, ...) {
+extern "C" __attribute__((noreturn)) void __kpanic(const char *file, const char *func, int line, const char *fmt, ...) {
 	#ifdef __x86_64__
 	__asm("cli");
 	#endif

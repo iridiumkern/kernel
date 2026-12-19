@@ -15,7 +15,8 @@
 #include <limine.hpp>
 #include <stdio.h>
 
-#include <panic.hpp>
+#include <panic.h>
+#include <alloc.hpp>
 #include <string.h>
 #include <pmm.hpp>
 #include <log.hpp>
@@ -168,6 +169,7 @@ extern "C" void kmain(void) {
 	kinit();
 	pmm_init();
 	VirtualMemoryManager::VirtualMemoryManager();
+	heap_init();
 
 	if (shouldcrash) {
 		#ifdef __x86_64__

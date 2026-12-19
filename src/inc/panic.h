@@ -2,6 +2,10 @@
 
 #include <stdarg.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 /**
  * @brief The wrapper for the kpanic macro
  * 
@@ -18,3 +22,7 @@ __attribute__((noreturn)) void __kpanic(const char *file, const char *func, int 
  * 
  */
 #define kpanic(fmt, ...) __kpanic(__FILE__, __func__, __LINE__, fmt, ##__VA_ARGS__)
+
+#ifdef __cplusplus
+}
+#endif

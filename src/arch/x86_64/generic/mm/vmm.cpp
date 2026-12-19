@@ -39,13 +39,14 @@
 #include <x86_64/vmm.hpp>
 #include <limine.hpp>
 #include <kernel.hpp>
-#include <panic.hpp>
+#include <panic.h>
 #include <string.h>
 #include <stdio.h>
 #include <pmm.hpp>
 #include <log.hpp>
 
 #define PAGE_PHYSICAL_ADDRESS_MASK 0x000ffffffffff000
+
 #define PAGE_SIZE 4096
 
 // turn on given flags
@@ -102,6 +103,68 @@ extern "C" {
 
 #define ALIGN_DOWN(x, align) ((uint64_t)(x) & ~((uint64_t)(align) - 1))
 #define ALIGN_UP(x, align)   ALIGN_DOWN((uint64_t)(x) + ((uint64_t)(align) - 1), (align))
+
+namespace {
+    constexpr size_t VA_ARENA_BYTES = 512ULL * 1024 * 1024; // configurable window
+    constexpr size_t VA_ARENA_PAGES = VA_ARENA_BYTES / PAGE_SIZE;
+    constexpr size_t VA_BITMAP_WORDS = VA_ARENA_PAGES / 64;
+
+    uint64_t va_arena_base = 0;
+    uint64_t va_bitmap[VA_BITMAP_WORDS] = {};
+    size_t   va_scan_hint = 0;
+
+    inline void bitmap_set(size_t page) {
+        va_bitmap[page >> 6] |= (1ULL << (page & 63));
+    }
+
+    inline void bitmap_clear(size_t page) {
+        va_bitmap[page >> 6] &= ~(1ULL << (page & 63));
+    }
+
+    inline bool bitmap_test(size_t page) {
+        return (va_bitmap[page >> 6] & (1ULL << (page & 63))) != 0;
+    }
+
+    uint64_t find_free_kernel_pml4_base(PageTable* root) {
+        for (uint64_t idx = 256; idx < 512; idx++) {
+            if (!root->entries[idx].GetFlags(MAP_PRESENT)) {
+                return (idx << 39) | 0xffff000000000000ULL;
+            }
+        }
+        kpanic("[!] No free higher-half PML4 slot for VA arena\n");
+        return 0;
+    }
+
+    // Finds `count` contiguous zero bits; returns start page or SIZE_MAX.
+    size_t find_contiguous_free(size_t count) {
+        if (count == 0 || count > VA_ARENA_PAGES) return SIZE_MAX;
+
+        size_t run_start = 0;
+        size_t run_len = 0;
+
+        for (size_t pass = 0; pass < 2; pass++) {
+            size_t start = (pass == 0) ? va_scan_hint : 0;
+            size_t end   = (pass == 0) ? VA_ARENA_PAGES : va_scan_hint;
+
+            if (pass == 1) run_len = 0; // don't stitch across wrap boundary
+
+            for (size_t p = start; p < end; p++) {
+                if (!bitmap_test(p)) {
+                    if (run_len == 0) run_start = p;
+                    run_len++;
+                    if (run_len == count) {
+                        va_scan_hint = (p + 1 < VA_ARENA_PAGES) ? (p + 1) : 0;
+                        return run_start;
+                    }
+                } else {
+                    run_len = 0;
+                }
+            }
+        }
+
+        return SIZE_MAX;
+    }
+}
 
 namespace VirtualMemoryManager {
     void VirtualMemoryManager(void) {
@@ -163,6 +226,8 @@ namespace VirtualMemoryManager {
         // Enable the NX bit
         enable_nxe();
 
+        va_arena_base = find_free_kernel_pml4_base(pml4);
+
         // load page table into cr3 register
         LoadPageTable();
     }
@@ -219,6 +284,48 @@ namespace VirtualMemoryManager {
         uint64_t paddr_aligned = physicalAddress & PAGE_PHYSICAL_ADDRESS_MASK;
         pte->value = paddr_aligned | flags;
         asm volatile("invlpg [%0]" : : "r"(virtualAddress) : "memory");
+    }
+
+    void UnmapMemory(uint64_t virtualAddress) {
+        Page* pte = GetPage(virtualAddress, false);
+        if (pte == nullptr) return;
+
+        pte->value = 0;
+        asm volatile("invlpg [%0]" : : "r"(virtualAddress) : "memory");
+    }
+    
+    uint64_t AllocRange(size_t pages) {
+        if (pages == 0 || va_arena_base == 0) return 0;
+
+        size_t start = find_contiguous_free(pages);
+        if (start == SIZE_MAX) return 0;
+
+        for (size_t i = 0; i < pages; i++) {
+            bitmap_set(start + i);
+        }
+
+        return va_arena_base + static_cast<uint64_t>(start) * PAGE_SIZE;
+    }
+
+    void FreeRange(uint64_t vaddr, size_t pages) {
+        if (pages == 0 || va_arena_base == 0) return;
+        if (vaddr < va_arena_base) return;
+
+        uint64_t offset = vaddr - va_arena_base;
+        if ((offset % PAGE_SIZE) != 0) return;
+
+        size_t start = static_cast<size_t>(offset / PAGE_SIZE);
+        uint64_t max_bytes = static_cast<uint64_t>(VA_ARENA_PAGES - start) * PAGE_SIZE;
+        if (static_cast<uint64_t>(pages) * PAGE_SIZE > max_bytes) return;
+
+        for (size_t i = 0; i < pages; i++) {
+            UnmapMemory(vaddr + i * PAGE_SIZE);
+            bitmap_clear(start + i);
+        }
+
+        if (start < va_scan_hint) {
+            va_scan_hint = start;
+        }
     }
 
     // get's you a single page corresponding to the given virtual address
