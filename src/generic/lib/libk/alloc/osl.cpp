@@ -1,5 +1,6 @@
 #include "tlsf.h"
 #include <pmm.hpp>
+#include <stdlib.h>
 #include <stdbool.h>
 #include <string.h>
 #include <panic.h>
@@ -7,6 +8,7 @@
 #include <libdebug/hexdump.hpp>
 
 #define PAGE_SIZE 4096
+static tlsf_t allocpool = NULL;
 
 static bool MapRange(uint64_t virtualStart, uint64_t physicalStart, size_t pages, uint64_t flags) {
     if (pages == 0) return false;
@@ -53,6 +55,22 @@ bool heap_init(void) {
     }
 
     // 512 pages, each page being 4096 bytes large.
-    tlsf_t pool1 = tlsf_create_with_pool((void*)vaddr, 512 * 4096);
+    // Approx 2MB large
+    allocpool = tlsf_create_with_pool((void*)vaddr, 512 * 4096);
+    if (allocpool == NULL) {
+        kpanic("Failed to setup kernel allocation pool.");
+    }
     return true;
+}
+
+extern "C" void* malloc(size_t size) {
+    return tlsf_malloc(allocpool, size);
+}
+
+extern "C" void* realloc(void* ptr, size_t size) {
+    return tlsf_realloc(allocpool, ptr, size);
+}
+
+extern "C" void free(void* ptr) {
+    tlsf_free(allocpool, ptr);
 }
