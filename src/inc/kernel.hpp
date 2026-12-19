@@ -15,7 +15,7 @@ typedef struct kernel_info_t {
 	// Is the system running ACPI 2.0+
 	bool acpi2;
 	// Permissive Security mode
-	// Ex: SMAP & SMEP are still enabled but instead violations are logged
+	// Ex: You can boot without HHDM randomization and KASLR
 	// Enabled by --permissive
 	bool permissive_sec;
 }kernel_info_t;

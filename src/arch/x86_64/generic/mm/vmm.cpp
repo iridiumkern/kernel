@@ -160,7 +160,6 @@ namespace VirtualMemoryManager {
         }
 
         log::debug("vmm: finished memmap page table population");
-        printf("[DEBUG] Kernel base Addr: %llx\n", exec_addr_request.response->virtual_base);
         // Enable the NX bit
         enable_nxe();
 

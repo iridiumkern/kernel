@@ -134,10 +134,6 @@ extern "C" void kmain(void) {
 	krnl.hhdm_offset = hhdm_request.response->offset;
 	krnl.kernel_base = exec_addr_request.response->virtual_base;
 
-	print_logo();
-	printf("Iridium %s\n", MAJORVER "." MINORVER "-" GIT_HASH " (" GIT_BRANCH ")");
-	printf("Iridium is brought to you under the GPLv3!\n");
-
 	bool shouldcrash = false;
 
 	// Checks provided kernel flags
@@ -153,12 +149,23 @@ extern "C" void kmain(void) {
 			}
 		}
 	}
+
+	if (krnl.kernel_base == 0xffffffff80000000 && !krnl.permissive_sec) {
+		kpanic("KASLR not enabled!");
+	}
+
+	if (krnl.hhdm_offset == 0xffff800000000000 && !krnl.permissive_sec) {
+		kpanic("HHDM randomization not enabled!");
+	}
+
+	print_logo();
+	printf("Iridium %s\n", MAJORVER "." MINORVER "-" GIT_HASH " (" GIT_BRANCH ")");
+	printf("Iridium is brought to you under the GPLv3!\n");
 	
 	// System init
 	kinit();
 	pmm_init();
 	VirtualMemoryManager::VirtualMemoryManager();
-	log::debug("VMM setup!");
 
 	if (shouldcrash) {
 		#ifdef __x86_64__
@@ -167,7 +174,6 @@ extern "C" void kmain(void) {
 		kpanic("Kernel told to crash!");
 		#endif
 	}
-	printf("[DEBUG] HHDM Base: %llx\n", hhdm_request.response->offset);
 
 	hcf();
 }
