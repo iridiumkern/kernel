@@ -150,6 +150,8 @@ extern "C" void kmain(void) {
 		}
 	}
 
+	// This is not TECHNICALLY perfect as a 1 in N collision chance is possible
+	// I have to do this because limine does not expose a flag for if KASLR is enabled, same goes for HHDM randomization
 	if (krnl.kernel_base == 0xffffffff80000000 && !krnl.permissive_sec) {
 		kpanic("KASLR not enabled!");
 	}
