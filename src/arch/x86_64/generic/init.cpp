@@ -1,2 +1,23 @@
+#include <x86_64/io.h>
+#include <stdint.h>
+
+extern "C" int gdt_init(uint64_t kernel_stack_top);
+
+// Temporary kernel stack for the kernel
+static uint8_t kernel_stack[16384];
+
+#define PIC1_DATA	(0x21)
+#define PIC2_DATA	(0xA1)
+
+static void PIC_disable(void) {
+    outb(PIC1_DATA, 0xff);
+    outb(PIC2_DATA, 0xff);
+}
+
 void kinit(void) {
+    // Setup the GDT, TSS, and segments
+    gdt_init((uint64_t)(kernel_stack + sizeof(kernel_stack)));
+
+    // Disable the PIC (just in case), interrupts will be handled by ACPI once its setup
+    PIC_disable();
 }

@@ -1,0 +1,2 @@
+This file is for small helper functions and files which do not fall into any actual category
+Take reloading segments, loading TSS, and setting the GDT for example, the GDT does not need its own folder, so its small little helper functions go into here.

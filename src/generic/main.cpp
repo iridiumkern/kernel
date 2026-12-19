@@ -10,6 +10,7 @@
  */
 
 #include "lib/flanterm/src/flanterm_backends/fb.h"
+#include <libdebug/hexdump.hpp>
 #include <kernel.hpp>
 #include <limine.hpp>
 #include <stdio.h>
@@ -17,6 +18,7 @@
 #include <panic.hpp>
 #include <string.h>
 #include <pmm.hpp>
+#include <log.hpp>
 
 __attribute__((used, section(".limine_requests")))
 static volatile uint64_t limine_base_revision[] =
@@ -138,6 +140,7 @@ extern "C" void kmain(void) {
 			}
 			if (strstr(cmdline, "--permissive")) {
 				krnl.permissive_sec = true;
+				log::warn("Iridium has been booted into permissive mode!");
 			}
 		}
 	}
