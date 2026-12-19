@@ -2,6 +2,7 @@
 .extern kmain
 
 kentry:
+	# Sets the "bottom" of the stack trace
 	xor rbp, rbp
 	
 	mov rax, cr0

@@ -1,4 +1,5 @@
 #include "../../src/generic/lib/flanterm/src/flanterm.h"
+#include <libdebug/stacktrace.hpp>
 #include <libdebug/hexdump.hpp>
 #include <kernel.hpp>
 #include <stdint.h>
@@ -126,10 +127,9 @@ extern "C" void exception_handler(struct interrupt_frame *frame, struct gpr_stat
 	printf("Hex dump of fxsave state:\n");
 	debug::hexdump(fxsave, 512);
 
-	// Print some advice based on the issue
-	if (frame->exception_code == 2) {
-		printf("An issue occurred with hardware! Please reboot, if this issue persists please bring it to the device manufacturer or troubleshoot the harding causing the NMI.\n");
-	}
+	// Run a stack trace
+	// 512 max on the stack trace
+	debug::StackTrace(512);
 
 	printf("\nSystem halted.\n");
 

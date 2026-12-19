@@ -137,9 +137,6 @@ extern "C" void kmain(void) {
 	print_logo();
 	printf("Iridium %s\n", MAJORVER "." MINORVER "-" GIT_HASH " (" GIT_BRANCH ")");
 	printf("Iridium is brought to you under the GPLv3!\n");
-	#ifdef DEBUG
-	printf("This build was compiled as a DEBUG build and therefore should not be used for any security purposes, key generation and other such things are likely able to be compromised!\n");
-	#endif
 
 	bool shouldcrash = false;
 
@@ -163,15 +160,6 @@ extern "C" void kmain(void) {
 	VirtualMemoryManager::VirtualMemoryManager();
 	log::debug("VMM setup!");
 
-	// Test the VMM
-	uint64_t testpage = pmm_alloc();
-	VirtualMemoryManager::MapMemory(testpage, testpage, MAP_PRESENT | MAP_READ_WRITE | MAP_NO_EXECUTE | MAP_CACHE_DISABLED);
-	
-	void *ptr = (void *)(uintptr_t)testpage;
-	memset(ptr, 0xFF, 4096);
-	printf("Value of the testpage:\n");
-	debug::hexdump(ptr, 4096);
-
 	if (shouldcrash) {
 		#ifdef __x86_64__
 		__asm("ud2");
@@ -179,7 +167,7 @@ extern "C" void kmain(void) {
 		kpanic("Kernel told to crash!");
 		#endif
 	}
-	printf("HHDM Base: %llx\n", hhdm_request.response->offset);
+	printf("[DEBUG] HHDM Base: %llx\n", hhdm_request.response->offset);
 
 	hcf();
 }

@@ -8,6 +8,17 @@ static bool serialworking = false;
 static bool attemptedinit = false;
 #define PORT 0x3f8	  // COM1
 
+static int is_transmit_empty() {
+	return inb(PORT + 5) & 0x20;
+}
+
+void write_serial(char a) {
+	if (!serialworking) return;
+	while (is_transmit_empty() == 0);
+
+	outb(PORT,a);
+}
+
 void init_serial() {
 	if (attemptedinit == true) {
 		return;
@@ -32,16 +43,6 @@ void init_serial() {
 	// (not-loopback with IRQs enabled and OUT#1 and OUT#2 bits enabled)
 	outb(PORT + 4, 0x0F);
 	serialworking = true;
+	write_serial('\n');
 	return;
-}
-
-static int is_transmit_empty() {
-	return inb(PORT + 5) & 0x20;
-}
-
-void write_serial(char a) {
-	if (!serialworking) return;
-	while (is_transmit_empty() == 0);
-
-	outb(PORT,a);
 }

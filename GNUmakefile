@@ -43,12 +43,13 @@ override CFLAGS += \
 	-Wextra \
 	-Werror \
 	-ffreestanding \
-	-fno-PIC \
 	-ffunction-sections \
 	-fdata-sections \
 	-flto \
 	-fvisibility=default \
-	-fno-omit-frame-pointer
+	-fno-omit-frame-pointer \
+	-fstack-protector-all \
+	-fPIC
 
 # Security related flags
 override CFLAGS +=
@@ -64,7 +65,7 @@ override CPPFLAGS := \
 
 override LDFLAGS += \
 	-nostdlib \
-	-static \
+	--pie \
 	-z max-page-size=0x1000 \
 	--gc-sections \
 	-T $(LINKER_SCRIPT)

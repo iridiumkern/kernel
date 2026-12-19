@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdint.h>
 #include <stddef.h>
+#include <log.hpp>
 
 #define PAGE_SIZE	   4096ULL
 #define MAX_PHYS_MEM	(64ULL * 1024 * 1024 * 1024)
@@ -42,7 +43,7 @@ static inline void pmm_clear_range(uint64_t base, uint64_t length) {
 
 void pmm_init(void) {
 	if (!memmap.response)
-		kpanic("PMM: memory map is NULL\n");
+		kpanic("PMM: memory map is NULL");
 
 	for (uint64_t i = 0; i < BITMAP_SIZE; i++)
 		pmm_bitmap[i] = 0xff;
@@ -58,7 +59,7 @@ void pmm_init(void) {
 
 	pmm_set(0);
 
-	printf("PMM: initialized\n");
+	log::debug("PMM: initialized");
 }
 
 uint64_t pmm_alloc(void) {

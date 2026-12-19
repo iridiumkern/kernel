@@ -93,6 +93,18 @@ static inline void enable_nxe(void) {
     asm volatile("wrmsr" : : "c"(0xC0000080ULL), "a"((uint32_t)val), "d"((uint32_t)(val >> 32)) : "memory");
 }
 
+extern "C" {
+    extern uint8_t __text_start[];
+    extern uint8_t __text_end[];
+    extern uint8_t __rodata_start[];
+    extern uint8_t __rodata_end[];
+    extern uint8_t __data_start[];
+    extern uint8_t __bss_end[];
+}
+
+#define ALIGN_DOWN(x, align) ((uint64_t)(x) & ~((uint64_t)(align) - 1))
+#define ALIGN_UP(x, align)   ALIGN_DOWN((uint64_t)(x) + ((uint64_t)(align) - 1), (align))
+
 namespace VirtualMemoryManager {
     void VirtualMemoryManager(void) {
         // create's page table root entry
@@ -108,6 +120,13 @@ namespace VirtualMemoryManager {
         uint64_t virt_base = exec_addr_request.response->virtual_base;
         size_t memmapCount = memmap.response->entry_count;
 
+        const uint64_t text_start   = ALIGN_DOWN(__text_start,   PAGE_SIZE);
+        const uint64_t text_end     = ALIGN_UP(__text_end,       PAGE_SIZE);
+        const uint64_t rodata_start = ALIGN_DOWN(__rodata_start, PAGE_SIZE);
+        const uint64_t rodata_end   = ALIGN_UP(__rodata_end,     PAGE_SIZE);
+        const uint64_t data_start   = ALIGN_DOWN(__data_start,   PAGE_SIZE);
+        const uint64_t bss_end      = ALIGN_UP(__bss_end,        PAGE_SIZE);
+        
         for (size_t i = 0; i < memmapCount; i++) {
             struct limine_memmap_entry *entry = memmap.response->entries[i];
             if (entry->type == LIMINE_MEMMAP_BAD_MEMORY) {
@@ -124,7 +143,19 @@ namespace VirtualMemoryManager {
                 for (size_t p = 0; p < entry->length; p += PAGE_SIZE) {
                     uint64_t paddr = entry->base + p;
                     uint64_t vaddr = virt_base + (paddr - phys_base);
-                    MapMemory(vaddr, paddr, MAP_PRESENT | MAP_READ_WRITE);
+
+                    uint64_t flags = MAP_PRESENT;
+                    if (vaddr >= text_start && vaddr < text_end) {
+                        // RX memory (code)
+                    } else if (vaddr >= rodata_start && vaddr < rodata_end) {
+                        flags |= MAP_NO_EXECUTE;
+                    } else if (vaddr >= data_start && vaddr < bss_end) {
+                        flags |= MAP_READ_WRITE | MAP_NO_EXECUTE;
+                    } else {
+                        flags |= MAP_READ_WRITE | MAP_NO_EXECUTE;
+                    }
+
+                    MapMemory(vaddr, paddr, flags);
                 }
             }
         }
