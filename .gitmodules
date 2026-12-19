@@ -4,3 +4,6 @@
 [submodule "src/arch/x86_64/generic/extern/udis86"]
 	path = src/arch/x86_64/generic/extern/udis86
 	url = https://github.com/iridiumkern/udis86
+[submodule "src/generic/extern/uACPI"]
+	path = src/generic/extern/uACPI
+	url = https://github.com/uACPI/uACPI
