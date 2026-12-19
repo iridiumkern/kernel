@@ -156,12 +156,6 @@ extern "C" void kmain(void) {
 		kpanic("Kernel told to crash!");
 		#endif
 	}
-	
-	// Load userland.tar
-	if (module_request.response->module_count != 1) {
-		// Kernel should only have one module, a tar file
-		kpanic("Passed more than one file! Only file should be userland.tar!\n");
-	}
 
 	hcf();
 }

@@ -2,6 +2,8 @@
 #include <stdint.h>
 
 extern "C" int gdt_init(uint64_t kernel_stack_top);
+extern "C" void idt_init(void);
+extern "C" void init_serial();
 
 // Temporary kernel stack for the kernel
 static uint8_t kernel_stack[16384];
@@ -15,9 +17,14 @@ static void PIC_disable(void) {
 }
 
 void kinit(void) {
+    // Sets up COM1
+    init_serial();
     // Setup the GDT, TSS, and segments
     gdt_init((uint64_t)(kernel_stack + sizeof(kernel_stack)));
 
     // Disable the PIC (just in case), interrupts will be handled by ACPI once its setup
     PIC_disable();
+
+    // Sets up the IDT, just the core stuff for exception handling
+    idt_init();
 }
