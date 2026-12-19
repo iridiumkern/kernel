@@ -13,14 +13,14 @@
  Redistribution and use in source and binary forms, with or without
  modification, are permitted provided that the following conditions are met:
 
- 1. Redistributions of source code must retain the above copyright notice, this
+1. Redistributions of source code must retain the above copyright notice, this
  list of conditions and the following disclaimer.
 
- 2. Redistributions in binary form must reproduce the above copyright notice,
+2. Redistributions in binary form must reproduce the above copyright notice,
  this list of conditions and the following disclaimer in the documentation
  and/or other materials provided with the distribution.
 
- 3. Neither the name of the copyright holder nor the names of its
+3. Neither the name of the copyright holder nor the names of its
  contributors may be used to endorse or promote products derived from
  this software without specific prior written permission.
 
@@ -60,18 +60,18 @@ void Page::UnsetFlags(uint64_t flags) {
 
 // get state of given flags
 bool Page::GetFlags(uint64_t flags){
-    return (value & flags) > 0 ? true : false;
+    return (value & flags) != 0;
 }
 
 // get address of this mapped page
 uint64_t Page::GetAddress(){
-    // physical address is 40 bits only
+    // physical address is up to 52 bits (40-bit PFN)
     return (value & PAGE_PHYSICAL_ADDRESS_MASK) >> 12;
 }
 
 // set address of this page
 void Page::SetAddress(uint64_t address){
-    value &= 0xfff0000000000fff;
+    value &= ~PAGE_PHYSICAL_ADDRESS_MASK;
     value |= (address << 12) & PAGE_PHYSICAL_ADDRESS_MASK;
 }
 
@@ -85,12 +85,10 @@ extern __attribute__((section(".limine_requests"))) volatile struct limine_memma
 extern __attribute__((section(".limine_requests"))) volatile struct limine_executable_address_request exec_addr_request;
 
 static inline void enable_nxe(void) {
-    uint64_t efer;
-    asm volatile("rdmsr" : "=a"(efer) : "c"(0xC0000080ULL) : "rdx");
-    uint64_t hi;
-    asm volatile("rdmsr" : "=d"(hi) : "c"(0xC0000080ULL) : "eax");
-    uint64_t val = (hi << 32) | (efer & 0xFFFFFFFFULL) | (1ULL << 11);
-    asm volatile("wrmsr" : : "c"(0xC0000080ULL), "a"((uint32_t)val), "d"((uint32_t)(val >> 32)) : "memory");
+    uint32_t lo, hi;
+    asm volatile("rdmsr" : "=a"(lo), "=d"(hi) : "c"(0xC0000080ULL));
+    lo |= (1U << 11);
+    asm volatile("wrmsr" : : "c"(0xC0000080ULL), "a"(lo), "d"(hi) : "memory");
 }
 
 extern "C" {
@@ -126,22 +124,23 @@ namespace VirtualMemoryManager {
         const uint64_t rodata_end   = ALIGN_UP(__rodata_end,     PAGE_SIZE);
         const uint64_t data_start   = ALIGN_DOWN(__data_start,   PAGE_SIZE);
         const uint64_t bss_end      = ALIGN_UP(__bss_end,        PAGE_SIZE);
-        
+
         for (size_t i = 0; i < memmapCount; i++) {
             struct limine_memmap_entry *entry = memmap.response->entries[i];
             if (entry->type == LIMINE_MEMMAP_BAD_MEMORY) {
                 continue;
             }
 
+            uint64_t entry_start = ALIGN_DOWN(entry->base, PAGE_SIZE);
+            uint64_t entry_end   = ALIGN_UP(entry->base + entry->length, PAGE_SIZE);
+
             if (entry->type != LIMINE_MEMMAP_EXECUTABLE_AND_MODULES) {
-                for (size_t p = 0; p < entry->length; p += PAGE_SIZE) {
-                    uint64_t paddr = entry->base + p;
+                for (uint64_t paddr = entry_start; paddr < entry_end; paddr += PAGE_SIZE) {
                     uint64_t vaddr = krnl.hhdm_offset + paddr;
                     MapMemory(vaddr, paddr, MAP_PRESENT | MAP_READ_WRITE);
                 }
             } else {
-                for (size_t p = 0; p < entry->length; p += PAGE_SIZE) {
-                    uint64_t paddr = entry->base + p;
+                for (uint64_t paddr = entry_start; paddr < entry_end; paddr += PAGE_SIZE) {
                     uint64_t vaddr = virt_base + (paddr - phys_base);
 
                     uint64_t flags = MAP_PRESENT;
@@ -159,7 +158,7 @@ namespace VirtualMemoryManager {
                 }
             }
         }
-        
+
         log::debug("vmm: finished memmap page table population");
         printf("[DEBUG] Kernel base Addr: %llx\n", exec_addr_request.response->virtual_base);
         // Enable the NX bit
@@ -203,8 +202,7 @@ namespace VirtualMemoryManager {
             memset(reinterpret_cast<void*>(pt), 0, PAGE_SIZE);
 
             // shift by 12 biits to align it to 0x1000 boundary
-            pte->SetAddress(paddr >> 12);
-            pte->SetFlags(MAP_PRESENT | MAP_READ_WRITE);
+            pte->value = (paddr & PAGE_PHYSICAL_ADDRESS_MASK) | MAP_PRESENT | MAP_READ_WRITE;
         }else{
             uint64_t paddr = pte->GetAddress() << 12;
             uint64_t vaddr = paddr + krnl.hhdm_offset;
@@ -215,18 +213,16 @@ namespace VirtualMemoryManager {
     }
 
     // map given physical memory to virtual memory wiht given flags
-    void MapMemory(uint64_t virtualAddress, uint64_t physicalAddress, uint64_t flags){
-        // get page table entry
+    void MapMemory(uint64_t virtualAddress, uint64_t physicalAddress, uint64_t flags) {
         Page* pte = GetPage(virtualAddress, true);
-        if(pte == nullptr) return;
+        if (pte == nullptr) return;
 
-        // map physical address 4kb aligned
-        pte->SetAddress(physicalAddress >> 12);
-        pte->SetFlags(flags);
+        uint64_t paddr_aligned = physicalAddress & PAGE_PHYSICAL_ADDRESS_MASK;
+        pte->value = paddr_aligned | flags;
         asm volatile("invlpg [%0]" : : "r"(virtualAddress) : "memory");
     }
 
-    // get's you a single page corresponding to the given virtual address:w
+    // get's you a single page corresponding to the given virtual address
     Page* GetPage(uint64_t vaddr, bool allocate){
         // cache this value
         uint64_t virtualAddr = vaddr;
@@ -261,7 +257,6 @@ namespace VirtualMemoryManager {
             return nullptr;
         }
 
-
         // get page table from page directory
         PageTable* pml1 = GetNextLevel(pml2, pml1Index, allocate);
         if(pml1 == nullptr){
@@ -269,16 +264,7 @@ namespace VirtualMemoryManager {
             return nullptr;
         }
 
-
         // get page from page table
-        Page *pte = &pml1->entries[pageIndex];
-        if(pte == nullptr){
-            printf("[-] Page Table Entry for vaddr(%lx) doesn't exists or failed to allocate\n", virtualAddr);
-            return nullptr;
-        }
-
-        //while(true) asm("hlt");
-
-        return pte;
+        return &pml1->entries[pageIndex];
     }
 }
