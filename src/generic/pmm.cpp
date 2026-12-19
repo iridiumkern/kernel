@@ -11,7 +11,7 @@
 
 static uint8_t pmm_bitmap[BITMAP_SIZE];
 
-__attribute__((used, section(".limine_requests"))) static volatile struct limine_memmap_request memmap = {
+__attribute__((used, section(".limine_requests"))) volatile struct limine_memmap_request memmap = {
 	.id = LIMINE_MEMMAP_REQUEST_ID,
 	.revision = 0,
 	.response = NULL

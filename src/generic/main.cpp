@@ -20,6 +20,10 @@
 #include <pmm.hpp>
 #include <log.hpp>
 
+#ifdef __x86_64__
+#include <x86_64/vmm.hpp>
+#endif
+
 __attribute__((used, section(".limine_requests")))
 static volatile uint64_t limine_base_revision[] =
 	LIMINE_BASE_REVISION(6);
@@ -45,6 +49,13 @@ static volatile struct limine_executable_cmdline_request cmdline_request = {
 __attribute__((used, section(".limine_requests")))
 static volatile struct limine_hhdm_request hhdm_request = {
 	.id = LIMINE_HHDM_REQUEST_ID,
+	.revision = 0,
+	.response = NULL
+};
+
+__attribute__((used, section(".limine_requests")))
+volatile struct limine_executable_address_request exec_addr_request = {
+	.id = LIMINE_EXECUTABLE_ADDRESS_REQUEST_ID,
 	.revision = 0,
 	.response = NULL
 };
@@ -121,6 +132,7 @@ extern "C" void kmain(void) {
 
 	memset(&krnl, 0, sizeof(kernel_info_t));
 	krnl.hhdm_offset = hhdm_request.response->offset;
+	krnl.kernel_base = exec_addr_request.response->virtual_base;
 
 	print_logo();
 	printf("Iridium %s\n", MAJORVER "." MINORVER "-" GIT_HASH " (" GIT_BRANCH ")");
@@ -148,6 +160,17 @@ extern "C" void kmain(void) {
 	// System init
 	kinit();
 	pmm_init();
+	VirtualMemoryManager::VirtualMemoryManager();
+	log::debug("VMM setup!");
+
+	// Test the VMM
+	uint64_t testpage = pmm_alloc();
+	VirtualMemoryManager::MapMemory(testpage, testpage, MAP_PRESENT | MAP_READ_WRITE | MAP_NO_EXECUTE | MAP_CACHE_DISABLED);
+	
+	void *ptr = (void *)(uintptr_t)testpage;
+	memset(ptr, 0xFF, 4096);
+	printf("Value of the testpage:\n");
+	debug::hexdump(ptr, 4096);
 
 	if (shouldcrash) {
 		#ifdef __x86_64__
@@ -156,6 +179,7 @@ extern "C" void kmain(void) {
 		kpanic("Kernel told to crash!");
 		#endif
 	}
+	printf("HHDM Base: %llx\n", hhdm_request.response->offset);
 
 	hcf();
 }

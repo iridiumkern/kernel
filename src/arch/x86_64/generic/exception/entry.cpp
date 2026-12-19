@@ -123,7 +123,7 @@ extern "C" void exception_handler(struct interrupt_frame *frame, struct gpr_stat
 	printf("  R13: 0x%016lx\n", gprs->r13);
 	printf("  R14: 0x%016lx\n", gprs->r14);
 	printf("  R15: 0x%016lx\n", gprs->r15);
-
+	printf("Hex dump of fxsave state:\n");
 	debug::hexdump(fxsave, 512);
 
 	// Print some advice based on the issue

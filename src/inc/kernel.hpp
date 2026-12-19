@@ -10,6 +10,8 @@
 typedef struct kernel_info_t {
 	// Higher Half Direct Map 
 	uint64_t hhdm_offset;
+	// Kernel virtual abse
+	uint64_t kernel_base;
 	// Is the system running ACPI 2.0+
 	bool acpi2;
 	// Permissive Security mode

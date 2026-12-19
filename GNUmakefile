@@ -21,7 +21,7 @@ KERNEL := $(BUILD)/$(OUTPUT)
 
 LINKER_SCRIPT := $(ARCH_DIR)/linker.lds
 
-CFLAGS := -g -O0
+CFLAGS := -g -O2
 LDFLAGS :=
 
 CFLAGS += -DGIT_HASH=\"$(GIT_HASH)\"
@@ -54,7 +54,7 @@ override CFLAGS += \
 override CFLAGS +=
 
 CPFLAGS = $(CFLAGS) \
-	-std=c++03 -fno-exceptions -fno-rtti
+	-std=c++11 -fno-exceptions -fno-rtti
 
 override CPPFLAGS := \
 	-I$(SRC_DIR)/inc \
@@ -105,7 +105,7 @@ $(KERNEL): GNUmakefile $(LINKER_SCRIPT) $(OBJECTS)
 
 $(BUILD)/%.c.o: $(SRC_DIR)/%.c GNUmakefile
 	@mkdir -p "$(dir $@)"
-	$(CC) $(CFLAGS) -std=c99 $(CPPFLAGS) -c $< -o $@
+	$(CC) $(CFLAGS) -std=c11 $(CPPFLAGS) -c $< -o $@
 
 $(BUILD)/%.cpp.o: $(SRC_DIR)/%.cpp GNUmakefile
 	@mkdir -p "$(dir $@)"
