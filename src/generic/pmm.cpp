@@ -59,7 +59,7 @@ void pmm_init(void) {
 
 	pmm_set(0);
 
-	log::debug("PMM: initialized");
+	log::debug("PMM: initialized\n");
 }
 
 uint64_t pmm_alloc(void) {

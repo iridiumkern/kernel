@@ -184,7 +184,7 @@ namespace VirtualMemoryManager {
     void VirtualMemoryManager(void) {
         // create's page table root entry
         CreatePageMap();
-        log::debug("Created Page Map!");
+        log::debug("Created Page Map!\n");
 
         if (!memmap.response || !exec_addr_request.response) {
             kpanic("[-] Limine memmap or exec_addr response is null\n");
@@ -236,7 +236,7 @@ namespace VirtualMemoryManager {
             }
         }
 
-        log::debug("vmm: finished memmap page table population");
+        log::debug("vmm: finished memmap page table population\n");
         // Enable the NX bit
         enable_nxe();
 

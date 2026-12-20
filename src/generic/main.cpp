@@ -149,7 +149,7 @@ extern "C" void kmain(void) {
 			}
 			if (strstr(cmdline, "--permissive")) {
 				krnl.permissive_sec = true;
-				log::warn("Iridium has been booted into permissive mode!");
+				log::warn("Iridium has been booted into permissive mode!\n");
 			}
 		}
 	}

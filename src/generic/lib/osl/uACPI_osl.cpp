@@ -25,7 +25,18 @@ static inline uintptr_t align_up_addr(uintptr_t addr, uintptr_t align) {
 
 extern "C" {
     uacpi_status uacpi_kernel_get_rsdp(uacpi_phys_addr *out_rsdp_address) {
-        *out_rsdp_address = (uacpi_phys_addr)rsdp_request.response->address;
+        if (!out_rsdp_address || !rsdp_request.response || !rsdp_request.response->address) {
+            return UACPI_STATUS_NOT_FOUND;
+        }
+
+        uint64_t vaddr = reinterpret_cast<uint64_t>(rsdp_request.response->address);
+        Page *page = VirtualMemoryManager::GetPage(vaddr, false);
+        if (page == nullptr || !page->GetFlags(MAP_PRESENT)) {
+            return UACPI_STATUS_NOT_FOUND;
+        }
+
+        uint64_t phys_page = page->GetAddress() << 12;
+        *out_rsdp_address = static_cast<uacpi_phys_addr>(phys_page | (vaddr & 0xFFFULL));
         return UACPI_STATUS_OK;
     }
 
