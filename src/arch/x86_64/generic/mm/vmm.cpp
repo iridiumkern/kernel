@@ -46,8 +46,8 @@
 #include <log.hpp>
 
 #define PAGE_PHYSICAL_ADDRESS_MASK 0x000ffffffffff000
-
-#define PAGE_SIZE 4096
+#define PAGE_FLAGS_MASK            (~PAGE_PHYSICAL_ADDRESS_MASK)
+#define PAGE_SIZE                  4096
 
 // turn on given flags
 void Page::SetFlags(uint64_t flags){
@@ -90,6 +90,20 @@ static inline void enable_nxe(void) {
     asm volatile("rdmsr" : "=a"(lo), "=d"(hi) : "c"(0xC0000080ULL));
     lo |= (1U << 11);
     asm volatile("wrmsr" : : "c"(0xC0000080ULL), "a"(lo), "d"(hi) : "memory");
+}
+
+static inline uint64_t get_maxphyaddr_mask(void) {
+    uint32_t eax = 0, ebx = 0, ecx = 0, edx = 0;
+    asm volatile("cpuid" : "=a"(eax), "=b"(ebx), "=c"(ecx), "=d"(edx) : "a"(0x80000000U));
+    if (eax < 0x80000008U) {
+        return PAGE_PHYSICAL_ADDRESS_MASK;
+    }
+    asm volatile("cpuid" : "=a"(eax), "=b"(ebx), "=c"(ecx), "=d"(edx) : "a"(0x80000008U));
+    uint32_t phys_bits = eax & 0xffU;
+    if (phys_bits < 36 || phys_bits > 52) {
+        phys_bits = 52;
+    }
+    return ((1ULL << phys_bits) - 1ULL) & ~0xfffULL;
 }
 
 extern "C" {
@@ -200,7 +214,7 @@ namespace VirtualMemoryManager {
             if (entry->type != LIMINE_MEMMAP_EXECUTABLE_AND_MODULES) {
                 for (uint64_t paddr = entry_start; paddr < entry_end; paddr += PAGE_SIZE) {
                     uint64_t vaddr = krnl.hhdm_offset + paddr;
-                    MapMemory(vaddr, paddr, MAP_PRESENT | MAP_READ_WRITE);
+                    MapMemory(vaddr, paddr, MAP_PRESENT | MAP_READ_WRITE | MAP_NO_EXECUTE);
                 }
             } else {
                 for (uint64_t paddr = entry_start; paddr < entry_end; paddr += PAGE_SIZE) {
@@ -266,7 +280,8 @@ namespace VirtualMemoryManager {
             memset(reinterpret_cast<void*>(pt), 0, PAGE_SIZE);
 
             // shift by 12 biits to align it to 0x1000 boundary
-            pte->value = (paddr & PAGE_PHYSICAL_ADDRESS_MASK) | MAP_PRESENT | MAP_READ_WRITE;
+            uint64_t phys_mask = get_maxphyaddr_mask();
+            pte->value = (paddr & phys_mask) | MAP_PRESENT | MAP_READ_WRITE;
         }else{
             uint64_t paddr = pte->GetAddress() << 12;
             uint64_t vaddr = paddr + krnl.hhdm_offset;
@@ -281,8 +296,9 @@ namespace VirtualMemoryManager {
         Page* pte = GetPage(virtualAddress, true);
         if (pte == nullptr) return;
 
-        uint64_t paddr_aligned = physicalAddress & PAGE_PHYSICAL_ADDRESS_MASK;
-        pte->value = paddr_aligned | flags;
+        uint64_t phys_mask = get_maxphyaddr_mask();
+        uint64_t paddr_aligned = physicalAddress & phys_mask;
+        pte->value = paddr_aligned | (flags & PAGE_FLAGS_MASK);
         asm volatile("invlpg [%0]" : : "r"(virtualAddress) : "memory");
     }
 
@@ -329,48 +345,85 @@ namespace VirtualMemoryManager {
     }
 
     // get's you a single page corresponding to the given virtual address
-    Page* GetPage(uint64_t vaddr, bool allocate){
-        // cache this value
+    Page* GetPage(uint64_t vaddr, bool allocate) {
         uint64_t virtualAddr = vaddr;
 
-        // get page index
-        vaddr >>= 12;
-        uint64_t pageIndex = vaddr & 0x1ff; // 0x1ff = 511 or 512 - 1
+        uint64_t ptIndex   = (vaddr >> 12) & 0x1ff;
+        uint64_t pdIndex   = (vaddr >> 21) & 0x1ff;
+        uint64_t pdptIndex = (vaddr >> 30) & 0x1ff;
+        uint64_t pml4Index = (vaddr >> 39) & 0x1ff;
 
-        // find table index
-        vaddr >>= 9;
-        uint64_t pml1Index = vaddr & 0x1ff;
-
-        // find page directory index
-        vaddr >>= 9;
-        uint64_t pml2Index = vaddr & 0x1ff;
-
-        // find page directory pointer index
-        vaddr >>= 9;
-        uint64_t pml3Index = vaddr & 0x1ff;
-
-        // get page directory pointer from PML4
-        PageTable* pml3 = GetNextLevel(pml4, pml3Index, allocate);
-        if(pml3 == nullptr){
-            printf("[-] PML3 for vaddr(%lx) doesn't exists or failed to allocate\n", virtualAddr);
+        PageTable* pdpt = GetNextLevel(pml4, pml4Index, allocate);
+        if (pdpt == nullptr) {
+            printf("[-] PDPT for vaddr(%lx) doesn't exist or failed to allocate\n", virtualAddr);
             return nullptr;
         }
 
-        // get page directory from page directory pointer
-        PageTable* pml2 = GetNextLevel(pml3, pml2Index, allocate);
-        if(pml2 == nullptr){
-            printf("[-] PML2 for vaddr(%lx) doesn't exists or failed to allocate\n", virtualAddr);
+        PageTable* pd = GetNextLevel(pdpt, pdptIndex, allocate);
+        if (pd == nullptr) {
+            printf("[-] PD for vaddr(%lx) doesn't exist or failed to allocate\n", virtualAddr);
             return nullptr;
         }
 
-        // get page table from page directory
-        PageTable* pml1 = GetNextLevel(pml2, pml1Index, allocate);
-        if(pml1 == nullptr){
-            printf("[-] PML1 for vaddr(%lx) doesn't exists or failed to allocate\n", virtualAddr);
+        PageTable* pt = GetNextLevel(pd, pdIndex, allocate);
+        if (pt == nullptr) {
+            printf("[-] PT for vaddr(%lx) doesn't exist or failed to allocate\n", virtualAddr);
             return nullptr;
         }
 
-        // get page from page table
-        return &pml1->entries[pageIndex];
+        return &pt->entries[ptIndex];
+    }
+
+    // Maps multiple pages
+    bool MapRange(uint64_t virtualStart, uint64_t physicalStart, size_t pages, uint64_t flags) {
+        if (pages == 0) return false;
+        if ((virtualStart % PAGE_SIZE) != 0 || (physicalStart % PAGE_SIZE) != 0) return false;
+
+        uint64_t span = static_cast<uint64_t>(pages) * PAGE_SIZE;
+        if (span / PAGE_SIZE != pages) return false;
+        if (virtualStart > UINT64_MAX - span || physicalStart > UINT64_MAX - span) return false;
+
+        uint64_t phys_mask = get_maxphyaddr_mask();
+
+        for (size_t i = 0; i < pages; i++) {
+            uint64_t va = virtualStart + i * PAGE_SIZE;
+            uint64_t pa = physicalStart + i * PAGE_SIZE;
+
+            // Check if GetPage will succeed before clobbering anything; if it fails, unwind.
+            Page* pte = VirtualMemoryManager::GetPage(va, true);
+            if (pte == nullptr) {
+                for (size_t j = 0; j < i; j++) {
+                    VirtualMemoryManager::UnmapMemory(virtualStart + j * PAGE_SIZE);
+                }
+                return false;
+            }
+
+            uint64_t paddr_aligned = pa & phys_mask;
+            pte->value = paddr_aligned | (flags & PAGE_FLAGS_MASK);
+            asm volatile("invlpg [%0]" : : "r"(va) : "memory");
+        }
+
+        return true;
+    }
+
+    bool UnmapRange(uint64_t virtualStart, size_t pages) {
+        if (pages == 0) return false;
+
+        uint64_t span = (uint64_t)pages * PAGE_SIZE;
+        if (span / PAGE_SIZE != pages) return false;
+        if (virtualStart > UINT64_MAX - span) return false;
+
+        for (size_t i = 0; i < pages; i++) {
+            uint64_t va = virtualStart + i * PAGE_SIZE;
+
+            // Check if GetPage will succeed before clobbering anything; if it fails, continue.
+            Page* pte = VirtualMemoryManager::GetPage(va, false);
+            if (pte != NULL) {
+                pte->value = 0;
+                asm volatile("invlpg [%0]" : : "r"(va) : "memory");
+            }
+        }
+
+        return true;
     }
 }

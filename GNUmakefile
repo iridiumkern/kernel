@@ -49,7 +49,8 @@ override CFLAGS += \
 	-fvisibility=default \
 	-fno-omit-frame-pointer \
 	-fstack-protector-all \
-	-fPIC
+	-fPIC \
+	-Isrc/generic/extern/uACPI/include
 
 # Security related flags
 override CFLAGS +=
@@ -72,10 +73,17 @@ override LDFLAGS += \
 
 GENERIC_DIR := $(SRC_DIR)/generic
 
+IGNORE ?= src/generic/extern/uACPI/tests
+
+# Normalize trailing slashes so src/generic/foo/ and src/generic/foo both match
+IGNORE_NORM := $(patsubst %/,%,$(IGNORE))
+IGNORE_DIRS := $(addsuffix /%,$(IGNORE_NORM))
+IGNORE_PATTERNS := $(IGNORE_NORM) $(IGNORE_DIRS)
+
 GENERIC_SRCFILES := $(shell find -L $(GENERIC_DIR) -type f \( -name '*.c' -o -name '*.cpp' \) 2>/dev/null | LC_ALL=C sort)
 ARCH_SRCFILES := $(shell find -L $(ARCH_DIR) -type f \( -name '*.c' -o -name '*.cpp' -o -name '*.S' \) 2>/dev/null | LC_ALL=C sort)
 
-SRCFILES := $(GENERIC_SRCFILES) $(ARCH_SRCFILES)
+SRCFILES := $(filter-out $(IGNORE_PATTERNS),$(GENERIC_SRCFILES) $(ARCH_SRCFILES))
 
 CFILES := $(filter %.c,$(SRCFILES))
 CPFILES := $(filter %.cpp,$(SRCFILES))

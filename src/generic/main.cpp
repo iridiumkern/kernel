@@ -10,6 +10,7 @@
  */
 
 #include "lib/flanterm/src/flanterm_backends/fb.h"
+#include "uacpi/status.h"
 #include <libdebug/hexdump.hpp>
 #include <kernel.hpp>
 #include <limine.hpp>
@@ -20,6 +21,8 @@
 #include <string.h>
 #include <pmm.hpp>
 #include <log.hpp>
+
+#include <uacpi/uacpi.h>
 
 #ifdef __x86_64__
 #include <x86_64/vmm.hpp>
@@ -170,6 +173,13 @@ extern "C" void kmain(void) {
 	pmm_init();
 	VirtualMemoryManager::VirtualMemoryManager();
 	heap_init();
+
+	uacpi_status uacpistatus = uacpi_initialize(0);
+
+	if (uacpistatus != UACPI_STATUS_OK) {
+		printf("UACPI status return value: %d\n", uacpistatus);
+		kpanic("uACPI failed to initialize! Check serial logs for details!\n");
+	}
 
 	if (shouldcrash) {
 		#ifdef __x86_64__

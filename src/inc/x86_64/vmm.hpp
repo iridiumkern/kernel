@@ -102,4 +102,10 @@ namespace VirtualMemoryManager{
 
     // get's the next level in page table tree
     PageTable* GetNextLevel(PageTable* pageTable, uint64_t entryIndex, bool allocate);
+
+    // Maps multiple pages
+    bool MapRange(uint64_t virtualStart, uint64_t physicalStart, size_t pages, uint64_t flags);
+
+    // Unmaps multiple pages
+    bool UnmapRange(uint64_t virtualStart, size_t pages);
 };
