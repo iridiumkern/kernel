@@ -23,6 +23,7 @@
 #include <log.hpp>
 
 #include <uacpi/uacpi.h>
+#include <uacpi/sleep.h>
 
 #ifdef __x86_64__
 #include <x86_64/vmm.hpp>
@@ -93,7 +94,6 @@ kernel_info_t krnl;
 static void hcf(void) {
 	printf("hcf(): called\n");
 	for (;;) {
-		__asm__ volatile ("hlt");
 	}
 }
 
@@ -174,11 +174,22 @@ extern "C" void kmain(void) {
 	VirtualMemoryManager::VirtualMemoryManager();
 	heap_init();
 
-	uacpi_status uacpistatus = uacpi_initialize(0);
+	uacpi_status st = uacpi_initialize(0);
+	if (uacpi_unlikely_error(st)) {
+		printf("Failed: %d\n", st);
+	    kpanic("uacpi_initialize failed");
+	}
 
-	if (uacpistatus != UACPI_STATUS_OK) {
-		printf("UACPI status return value: %d\n", uacpistatus);
-		kpanic("uACPI failed to initialize! Check serial logs for details!\n");
+	st = uacpi_namespace_load();
+	if (uacpi_unlikely_error(st)) {
+		printf("Failed: %d\n", st);
+	    kpanic("uacpi_namespace_load failed");
+	}
+
+	st = uacpi_namespace_initialize();
+	if (uacpi_unlikely_error(st)) {
+		printf("Failed: %d\n", st);
+	    kpanic("uacpi_namespace_initialize failed");
 	}
 
 	if (shouldcrash) {
