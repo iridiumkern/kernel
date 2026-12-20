@@ -73,10 +73,7 @@ static bool hpet_clock_init(void) {
         return false;
     }
 
-    VirtualMemoryManager::MapRange(
-        virt, aligned_phys, pages,
-        MAP_PRESENT | MAP_READ_WRITE | MAP_NO_EXECUTE | MAP_CACHE_DISABLED
-    );
+    VirtualMemoryManager::MapRange(virt, aligned_phys, pages, MAP_PRESENT | MAP_READ_WRITE | MAP_NO_EXECUTE | MAP_CACHE_DISABLED);
 
     hpet_mmio = reinterpret_cast<volatile uint8_t *>(virt + offset);
 
@@ -172,6 +169,7 @@ extern "C" {
     }
     
     // PCI
+    // Stubbed out rn
     uacpi_status uacpi_kernel_pci_device_open(uacpi_pci_address address, uacpi_handle *out_handle) {
         (void)address;
         (void)out_handle;
@@ -226,7 +224,6 @@ extern "C" {
     }
 
     // IO ports
-
     uacpi_status uacpi_kernel_io_read8(uacpi_handle handle, uacpi_size offset, uacpi_u8 *out_value) {
         *out_value = inb((uint16_t)(uint64_t)handle + offset);
         return UACPI_STATUS_OK;
