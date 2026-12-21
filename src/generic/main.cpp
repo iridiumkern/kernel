@@ -24,6 +24,7 @@
 
 #include <uacpi/uacpi.h>
 #include <uacpi/sleep.h>
+#include <HAL/pci.h>
 
 #ifdef __x86_64__
 #include <x86_64/vmm.hpp>
@@ -173,6 +174,7 @@ extern "C" void kmain(void) {
 	pmm_init();
 	VirtualMemoryManager::VirtualMemoryManager();
 	heap_init();
+	pci_scan();
 
 	uacpi_status st = uacpi_initialize(0);
 	if (uacpi_unlikely_error(st)) {
