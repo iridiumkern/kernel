@@ -8,7 +8,7 @@ Iridium is my hobbyist kernel. It is a WIP system. More to come in this readme a
 
 ## Stance on AI
 
-AI was used in early development of the kernel, though AI usage is now no longer practiced and is in fact banned. Many older bits of code are being reworked so they no longer reflect the poor choices of AI usage. So to put it bluntly, FUCK AI.
+AI was used in early development of the kernel, AI is no longer used, and all of its code as of now, is no longer in the kernel!
 
 ## The CSPRNG
 
