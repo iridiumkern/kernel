@@ -108,7 +108,7 @@ extern "C" void exception_handler(struct interrupt_frame *frame, struct gpr_stat
 	}
 
 	// Dump the GPRs & the raw hex of the FXSave state (cant be bothered to setup its decoding rn)
-	printf("GPRs:");
+	printf("GPRs:\n");
 	printf("  RAX: 0x%016lx\n", gprs->rax);
 	printf("  RBX: 0x%016lx\n", gprs->rbx);
 	printf("  RCX: 0x%016lx\n", gprs->rcx);

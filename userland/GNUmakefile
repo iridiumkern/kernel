@@ -2,7 +2,7 @@ CC := clang
 LD := ld.lld
 
 ARCH := x86_64
-CFLAGS := -Wall -Wextra -Werror -ffreestanding -fno-builtin -Iinc -fPIE
+CFLAGS := -Wall -Wextra -Werror -ffreestanding -fno-builtin -Iinc -fPIE -fno-stack-protector
 LDFLAGS := -T linker.ld -pie
 
 OBJ_DIR := obj
