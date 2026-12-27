@@ -129,6 +129,7 @@ extern "C" void exception_handler(struct interrupt_frame *frame, struct gpr_stat
 
 	// Run a stack trace
 	// 512 max on the stack trace
+	// Disassembles the surrounding 16 bytes worth of instructions
 	debug::StackTrace(512);
 
 	printf("\nSystem halted.\n");

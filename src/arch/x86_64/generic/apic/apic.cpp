@@ -53,8 +53,15 @@ bool apic_init(void) {
 		}
 
 		switch (hdr->type) {
-		default:
-			break;
+			// C++ makes me use the braces here
+			// Do NOT use braces whenever you can avoid them
+			case ACPI_MADT_ENTRY_TYPE_LAPIC: {
+				acpi_madt_lapic *lapic = (acpi_madt_lapic*)cur;
+				printf("Found local APIC at: %llx\n", lapic);
+				break;
+			}
+			default:
+				break;
 		}
 
 		cur += hdr->length;
