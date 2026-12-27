@@ -14,6 +14,7 @@
 #include <libdebug/hexdump.hpp>
 #include <kernel.hpp>
 #include <limine.hpp>
+#include <csprng.h>
 #include <stdio.h>
 
 #include <panic.h>
@@ -50,6 +51,14 @@ static volatile struct limine_executable_cmdline_request cmdline_request = {
 	.id = LIMINE_EXECUTABLE_CMDLINE_REQUEST_ID,
 	.revision = 0,
 	.response = NULL
+};
+
+__attribute__((used, section(".limine_requests")))
+static volatile struct limine_entropy_request entropy_request = {
+	.id = LIMINE_ENTROPY_REQUEST_ID,
+	.revision = 0,
+	.response = NULL,
+	.value_count = 8
 };
 
 __attribute__((used, section(".limine_requests")))
@@ -103,6 +112,8 @@ struct flanterm_context *flantermctx = NULL;
 // Sets up hardware
 // This should be on all architectures.
 extern void kinit(void);
+extern void kinit_postacpi(void);
+extern __attribute__((no_stack_protector)) void ssp_init(void);
 
 static uint32_t ansi_colours[8] = {
 	0x00000000, // 0 black
@@ -171,6 +182,14 @@ extern "C" void kmain(void) {
 	
 	// System init
 	kinit();
+
+	// Setup CSPRNG & SSP
+	// Insecure rn for obvious reasons
+	// Going to parse the limine provided entropy in the next commit
+	uint64_t entropy[8] = {0};
+	csprng_init((uint8_t*)&entropy, sizeof(entropy));
+	ssp_init();
+
 	pmm_init();
 	VirtualMemoryManager::VirtualMemoryManager();
 	heap_init();
@@ -193,6 +212,8 @@ extern "C" void kmain(void) {
 		printf("Failed: %d\n", st);
 		kpanic("uacpi_namespace_initialize failed");
 	}
+
+	kinit_postacpi();
 
 	if (shouldcrash) {
 		#ifdef __x86_64__

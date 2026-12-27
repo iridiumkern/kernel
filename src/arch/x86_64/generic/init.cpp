@@ -1,9 +1,12 @@
 #include <x86_64/io.h>
+#include <stdbool.h>
 #include <stdint.h>
+#include <panic.h>
 
 extern "C" int gdt_init(uint64_t kernel_stack_top);
 extern "C" void idt_init(void);
 extern "C" void init_serial();
+extern bool apic_init(void);
 
 // Temporary kernel stack for the kernel
 static uint8_t kernel_stack[16384];
@@ -27,4 +30,10 @@ void kinit(void) {
 
 	// Sets up the IDT, just the core stuff for exception handling
 	idt_init();
+}
+
+void kinit_postacpi(void) {
+	if (!apic_init()) {
+		kpanic("Unable to setup APIC.");
+	}
 }

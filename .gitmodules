@@ -7,3 +7,6 @@
 [submodule "src/generic/extern/uACPI"]
 	path = src/generic/extern/uACPI
 	url = https://github.com/uACPI/uACPI
+[submodule "src/generic/extern/csprng"]
+	path = src/generic/extern/csprng
+	url = https://github.com/iridiumkern/csprng

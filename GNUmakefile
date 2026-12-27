@@ -50,7 +50,8 @@ override CFLAGS += \
 	-fno-omit-frame-pointer \
 	-fstack-protector-all \
 	-fPIC \
-	-Isrc/generic/extern/uACPI/include
+	-Isrc/generic/extern/uACPI/include \
+	-Isrc/generic/extern/csprng/inc
 
 # Security related flags
 override CFLAGS +=
