@@ -102,7 +102,7 @@ static void vformat(fmt_sink *s, const char *fmt, va_list ap) {
 		// Flags
 		bool zero = false, left = false, plus = false, alt = false, space = false;
 		for (;; fmt++) {
-			if      (*fmt == '0') zero  = true;
+			if	  (*fmt == '0') zero  = true;
 			else if (*fmt == '-') left  = true;
 			else if (*fmt == '+') plus  = true;
 			else if (*fmt == '#') alt   = true;
@@ -138,7 +138,7 @@ static void vformat(fmt_sink *s, const char *fmt, va_list ap) {
 		// Length modifier: -2 hh, -1 h, 0 none, 1 l, 2 ll/z/j/t
 		int lm = 0;
 		for (;; fmt++) {
-			if      (*fmt == 'l') lm = (lm == 1) ? 2 : 1;
+			if	  (*fmt == 'l') lm = (lm == 1) ? 2 : 1;
 			else if (*fmt == 'h') lm = (lm == -1) ? -2 : -1;
 			else if (*fmt == 'z' || *fmt == 'j' || *fmt == 't') lm = 2;
 			else break;
@@ -167,10 +167,10 @@ static void vformat(fmt_sink *s, const char *fmt, va_list ap) {
 			case 'd':
 			case 'i': {
 				long long v;
-				if      (lm >= 1)  v = va_arg(ap, long long);
+				if	  (lm >= 1)  v = va_arg(ap, long long);
 				else if (lm == -1) v = (short)va_arg(ap, int);
 				else if (lm == -2) v = (signed char)va_arg(ap, int);
-				else               v = va_arg(ap, int);
+				else			   v = va_arg(ap, int);
 
 				char sign = plus ? '+' : (space ? ' ' : 0);
 				uint64_t u = (uint64_t)v;
@@ -183,15 +183,15 @@ static void vformat(fmt_sink *s, const char *fmt, va_list ap) {
 			case 'X':
 			case 'o': {
 				unsigned long long v;
-				if      (lm >= 1)  v = va_arg(ap, unsigned long long);
+				if	  (lm >= 1)  v = va_arg(ap, unsigned long long);
 				else if (lm == -1) v = (unsigned short)va_arg(ap, unsigned int);
 				else if (lm == -2) v = (unsigned char)va_arg(ap, unsigned int);
-				else               v = va_arg(ap, unsigned int);
+				else			   v = va_arg(ap, unsigned int);
 
 				unsigned base = (*fmt == 'u') ? 10 : (*fmt == 'o') ? 8 : 16;
 				const char *prefix = NULL;
 				if (alt && v) {
-					if      (*fmt == 'x') prefix = "0x";
+					if	  (*fmt == 'x') prefix = "0x";
 					else if (*fmt == 'X') prefix = "0X";
 					else if (*fmt == 'o') prefix = "0";
 				}

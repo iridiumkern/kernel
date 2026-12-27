@@ -18,21 +18,21 @@ struct interrupt_frame {
 };
 
 struct gpr_state {
-    uint64_t r15;
-    uint64_t r14;
-    uint64_t r13;
-    uint64_t r12;
-    uint64_t r11;
-    uint64_t r10;
-    uint64_t r9;
-    uint64_t r8;
-    uint64_t rdi;
-    uint64_t rsi;
-    uint64_t rbp;
-    uint64_t rdx;
-    uint64_t rcx;
-    uint64_t rbx;
-    uint64_t rax;
+	uint64_t r15;
+	uint64_t r14;
+	uint64_t r13;
+	uint64_t r12;
+	uint64_t r11;
+	uint64_t r10;
+	uint64_t r9;
+	uint64_t r8;
+	uint64_t rdi;
+	uint64_t rsi;
+	uint64_t rbp;
+	uint64_t rdx;
+	uint64_t rcx;
+	uint64_t rbx;
+	uint64_t rax;
 };
 
 // Borrowed from the x86_64 schedarch.h shit lmao
@@ -55,31 +55,31 @@ extern struct flanterm_context *flantermctx;
 
 static const char* decode_exception(uint64_t exception) {
 	switch (exception) {
-	    case 0: return "DIVERR"; // Division error
-	    case 1: return "DBG"; // Debug
-	    case 2: return "NMI"; // NMI
-	    case 3: return "BRKPNT"; // Breakpoint
-	    case 4: return "OVRFLW"; // Overflow
-	    case 5: return "BNDRGEEXC"; // Bound Range Exceeded
-	    case 6: return "OPCODE"; // Invalid Opcode
-	    case 7: return "DEVNAVAIL"; // Device not available
-	    case 8: return "DBLFLT"; // Double Fault
-	    case 9: return "CPSGOV"; // Coprocessor Segment Overrun
-	    case 10: return "TSS"; // Invalid TSS
-	    case 11: return "SEGNP"; // Segment not present
-	    case 12: return "SSF"; // Stack Segment Fault
-	    case 13: return "GPF"; // General Protection fault
-	    case 14: return "PGF"; // Page Fault
-	    case 16: return "FPE"; // Floating Point Exception
-	    case 17: return "ALGCHK"; // Alignment Check
-	    case 18: return "MACHK"; // Machine Check
-	    case 19: return "SIMDFPE"; // SIMD Floating Point Exception
-	    case 20: return "VRTEXC"; // Virtualization Exception
-	    case 21: return "CTRLPE"; // Control Protection Exception
-	    case 28: return "HYPINJ"; // Hypervisor Injection
-	    case 29: return "VMMCOM"; // VMM Communication Exception
-	    case 30: return "SECURE"; // Security Exception
-	    default: return "RSRVD"; // Reserved
+		case 0: return "DIVERR"; // Division error
+		case 1: return "DBG"; // Debug
+		case 2: return "NMI"; // NMI
+		case 3: return "BRKPNT"; // Breakpoint
+		case 4: return "OVRFLW"; // Overflow
+		case 5: return "BNDRGEEXC"; // Bound Range Exceeded
+		case 6: return "OPCODE"; // Invalid Opcode
+		case 7: return "DEVNAVAIL"; // Device not available
+		case 8: return "DBLFLT"; // Double Fault
+		case 9: return "CPSGOV"; // Coprocessor Segment Overrun
+		case 10: return "TSS"; // Invalid TSS
+		case 11: return "SEGNP"; // Segment not present
+		case 12: return "SSF"; // Stack Segment Fault
+		case 13: return "GPF"; // General Protection fault
+		case 14: return "PGF"; // Page Fault
+		case 16: return "FPE"; // Floating Point Exception
+		case 17: return "ALGCHK"; // Alignment Check
+		case 18: return "MACHK"; // Machine Check
+		case 19: return "SIMDFPE"; // SIMD Floating Point Exception
+		case 20: return "VRTEXC"; // Virtualization Exception
+		case 21: return "CTRLPE"; // Control Protection Exception
+		case 28: return "HYPINJ"; // Hypervisor Injection
+		case 29: return "VMMCOM"; // VMM Communication Exception
+		case 30: return "SECURE"; // Security Exception
+		default: return "RSRVD"; // Reserved
 	}
 }
 

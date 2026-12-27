@@ -23,24 +23,24 @@ char getchar(void) {
 }
 
 char *fgets(char *s, int size, void *stream) {
-    (void)stream;
-    if (!s || size <= 0) {
-        return NULL;
-    }
+	(void)stream;
+	if (!s || size <= 0) {
+		return NULL;
+	}
 
-    int i = 0;
-    while (i < size - 1) {
-        char c = getchar();
-        if (c == '\0') {
-            break;
-        }
-        s[i++] = c;
-        if (c == '\n') {
-            break;
-        }
-    }
-    s[i] = '\0';
-    return (i == 0) ? NULL : s;
+	int i = 0;
+	while (i < size - 1) {
+		char c = getchar();
+		if (c == '\0') {
+			break;
+		}
+		s[i++] = c;
+		if (c == '\n') {
+			break;
+		}
+	}
+	s[i] = '\0';
+	return (i == 0) ? NULL : s;
 }
 
 static void putstr(const char *s) {

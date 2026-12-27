@@ -6,13 +6,13 @@ extern "C" {
 
 #include <panic.h>
 
-#define assert(expr)                                                \
-    do {                                                            \
-        if (!(expr)) {                                              \
-            kpanic("assert failed: %s (%s:%d)\n",                   \
-                   #expr, __FILE__, __LINE__);                      \
-        }                                                           \
-    } while (0)
+#define assert(expr)												\
+	do {															\
+		if (!(expr)) {											  \
+			kpanic("assert failed: %s (%s:%d)\n",				   \
+				   #expr, __FILE__, __LINE__);					  \
+		}														   \
+	} while (0)
 
 #ifdef __cplusplus
 }

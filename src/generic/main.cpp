@@ -105,14 +105,14 @@ struct flanterm_context *flantermctx = NULL;
 extern void kinit(void);
 
 static uint32_t ansi_colours[8] = {
-    0x00000000, // 0 black
-    0x00660000, // 1 red
-    0x00006600, // 2 green
-    0x00663300, // 3 brown
-    0x00000066, // 4 blue
-    0x00660066, // 5 magenta
-    0x00006666, // 6 cyan
-    0x00666666, // 7 grey
+	0x00000000, // 0 black
+	0x00660000, // 1 red
+	0x00006600, // 2 green
+	0x00663300, // 3 brown
+	0x00000066, // 4 blue
+	0x00660066, // 5 magenta
+	0x00006666, // 6 cyan
+	0x00666666, // 7 grey
 };
 
 extern "C" void kmain(void) {
@@ -179,19 +179,19 @@ extern "C" void kmain(void) {
 	uacpi_status st = uacpi_initialize(0);
 	if (uacpi_unlikely_error(st)) {
 		printf("Failed: %d\n", st);
-	    kpanic("uacpi_initialize failed");
+		kpanic("uacpi_initialize failed");
 	}
 
 	st = uacpi_namespace_load();
 	if (uacpi_unlikely_error(st)) {
 		printf("Failed: %d\n", st);
-	    kpanic("uacpi_namespace_load failed");
+		kpanic("uacpi_namespace_load failed");
 	}
 
 	st = uacpi_namespace_initialize();
 	if (uacpi_unlikely_error(st)) {
 		printf("Failed: %d\n", st);
-	    kpanic("uacpi_namespace_initialize failed");
+		kpanic("uacpi_namespace_initialize failed");
 	}
 
 	if (shouldcrash) {

@@ -42,70 +42,70 @@
 #include <stddef.h>
 
 enum PageFlags {
-    MAP_PRESENT = 1 << 0,
-    MAP_READ_WRITE = 1 << 1,
-    MAP_SUPERVISOR_ONLY = 1 << 2,
-    MAP_WRITE_THROUGH = 1 << 3,
-    MAP_CACHE_DISABLED = 1 << 4,
-    MAP_ACCESSED = 1 << 5,
-    MAP_LARGER_PAGES =  1 << 7,
-    MAP_CUSTOM0 = 1 << 9,
-    MAP_CUSTOM1 = 1 << 10,
-    MAP_CUSTOM2 = 1 << 11,
-    MAP_NO_EXECUTE = uint64_t(1) << 63 // only if supported
+	MAP_PRESENT = 1 << 0,
+	MAP_READ_WRITE = 1 << 1,
+	MAP_SUPERVISOR_ONLY = 1 << 2,
+	MAP_WRITE_THROUGH = 1 << 3,
+	MAP_CACHE_DISABLED = 1 << 4,
+	MAP_ACCESSED = 1 << 5,
+	MAP_LARGER_PAGES =  1 << 7,
+	MAP_CUSTOM0 = 1 << 9,
+	MAP_CUSTOM1 = 1 << 10,
+	MAP_CUSTOM2 = 1 << 11,
+	MAP_NO_EXECUTE = uint64_t(1) << 63 // only if supported
 };
 
 // page and page directory pointer use the same structure
 struct Page {
-    uint64_t value;
-    // set given flags to true
-    void SetFlags(uint64_t flags);
-    // set given flags to false
-    void UnsetFlags(uint64_t flags);
-    // if given flags are true then true is returned
-    bool GetFlags(uint64_t flags);
-    // set physical address
-    void SetAddress(uint64_t address);
-    // get physical address (4kb aligned always)
-    uint64_t GetAddress();
+	uint64_t value;
+	// set given flags to true
+	void SetFlags(uint64_t flags);
+	// set given flags to false
+	void UnsetFlags(uint64_t flags);
+	// if given flags are true then true is returned
+	bool GetFlags(uint64_t flags);
+	// set physical address
+	void SetAddress(uint64_t address);
+	// get physical address (4kb aligned always)
+	uint64_t GetAddress();
 };
 
 // page table and page map level 4 use the same structure
 struct PageTable {
-    Page entries[512];
+	Page entries[512];
 } __attribute__((aligned(0x1000)));
 
 // vmm implementation
 namespace VirtualMemoryManager{
-    // create virtual memory manager
-    void VirtualMemoryManager(void);
+	// create virtual memory manager
+	void VirtualMemoryManager(void);
 
-    // map physical address to given virtual address
-    // after physical and virtual address, you pass flags
-    void MapMemory(uint64_t virtualAddress, uint64_t physicalAddress, uint64_t flags);
+	// map physical address to given virtual address
+	// after physical and virtual address, you pass flags
+	void MapMemory(uint64_t virtualAddress, uint64_t physicalAddress, uint64_t flags);
 
-    void UnmapMemory(uint64_t virtualAddress);
+	void UnmapMemory(uint64_t virtualAddress);
 
-    uint64_t AllocRange(size_t pages);
-    void FreeRange(uint64_t vaddr, size_t pages);
+	uint64_t AllocRange(size_t pages);
+	void FreeRange(uint64_t vaddr, size_t pages);
 
-    // create page mapping
-    void CreatePageMap();
+	// create page mapping
+	void CreatePageMap();
 
-    // get page for given virtual address
-    // if allocate is true then required page and page tables
-    // will be allocated if not already allocated
-    Page* GetPage(uint64_t vaddr, bool allocate);
+	// get page for given virtual address
+	// if allocate is true then required page and page tables
+	// will be allocated if not already allocated
+	Page* GetPage(uint64_t vaddr, bool allocate);
 
-    // load this page table in cr3 register
-    void LoadPageTable();
+	// load this page table in cr3 register
+	void LoadPageTable();
 
-    // get's the next level in page table tree
-    PageTable* GetNextLevel(PageTable* pageTable, uint64_t entryIndex, bool allocate);
+	// get's the next level in page table tree
+	PageTable* GetNextLevel(PageTable* pageTable, uint64_t entryIndex, bool allocate);
 
-    // Maps multiple pages
-    bool MapRange(uint64_t virtualStart, uint64_t physicalStart, size_t pages, uint64_t flags);
+	// Maps multiple pages
+	bool MapRange(uint64_t virtualStart, uint64_t physicalStart, size_t pages, uint64_t flags);
 
-    // Unmaps multiple pages
-    bool UnmapRange(uint64_t virtualStart, size_t pages);
+	// Unmaps multiple pages
+	bool UnmapRange(uint64_t virtualStart, size_t pages);
 };
