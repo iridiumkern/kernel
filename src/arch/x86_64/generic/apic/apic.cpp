@@ -6,10 +6,11 @@
 #include <cpuid.h>
 #include <stdio.h>
 
-#define IA32_APIC_BASE_MSR 0x1B
-#define IA32_APIC_BASE_MSR_BSP 0x100 // Processor is a BSP
-#define IA32_APIC_BASE_MSR_ENABLE 0x800
-
+#define IA32_APIC_BASE_MSR         0x1BU
+#define IA32_APIC_BASE_MSR_BSP     (1ULL << 8)
+#define IA32_APIC_BASE_MSR_EXTD    (1ULL << 10)
+#define IA32_APIC_BASE_MSR_ENABLE  (1ULL << 11)
+#define IA32_APIC_BASE_ADDR_MASK   0x000FFFFFFFFFF000ULL
 bool check_apic() {
 	uint32_t eax, edx;
 	uint32_t tmp; // For the unused registers
@@ -18,10 +19,10 @@ bool check_apic() {
 }
 
 void cpu_set_apic_base(uintptr_t apic) {
-	uint32_t eax = ((uint32_t)apic & 0xFFFFF000) | IA32_APIC_BASE_MSR_ENABLE;
-	uint32_t edx = (uint32_t)(apic >> 32) & 0x0F;
-
-	wrmsr(IA32_APIC_BASE_MSR, ((uint64_t)edx << 32) | eax);
+	uint64_t msr = rdmsr(IA32_APIC_BASE_MSR);
+	msr &= ~IA32_APIC_BASE_ADDR_MASK;
+	msr |= ((uint64_t)apic & IA32_APIC_BASE_ADDR_MASK) | IA32_APIC_BASE_MSR_ENABLE;
+	wrmsr(IA32_APIC_BASE_MSR, msr);
 }
 
 bool apic_init(void) {
@@ -39,8 +40,27 @@ bool apic_init(void) {
 		return false;
 	}
 	
-	acpi_madt *madt_tbl = (acpi_madt*)madt.ptr;
-	// Set the APIC base.
-	cpu_set_apic_base(madt_tbl->local_interrupt_controller_address);
+	struct acpi_madt *madt_tbl = (struct acpi_madt *)madt.ptr;
+	uintptr_t lapic_base = madt_tbl->local_interrupt_controller_address;
+
+	// Parses the MADT
+	const uint8_t *cur = (const uint8_t *)madt_tbl->entries;
+	const uint8_t *end = (const uint8_t *)madt_tbl + madt_tbl->hdr.length;
+	while (cur + sizeof(struct acpi_entry_hdr) <= end) {
+		const struct acpi_entry_hdr *hdr = (const struct acpi_entry_hdr *)cur;
+		if (hdr->length < sizeof(struct acpi_entry_hdr) || cur + hdr->length > end) {
+			break;
+		}
+
+		switch (hdr->type) {
+		default:
+			break;
+		}
+
+		cur += hdr->length;
+	}
+
+	cpu_set_apic_base(lapic_base);
+	uacpi_table_unref(&madt);
 	return true;
 }
