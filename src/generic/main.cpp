@@ -184,9 +184,21 @@ extern "C" void kmain(void) {
 	kinit();
 
 	// Setup CSPRNG & SSP
-	// Insecure rn for obvious reasons
-	// Going to parse the limine provided entropy in the next commit
 	uint64_t entropy[8] = {0};
+
+	// Parse limine entropy
+	if (entropy_request.response == NULL) {
+		kpanic("Limine could not provide entropy");
+	}
+	if (entropy_request.response->value_count != 8) {
+		kpanic("Limine could not provide enough entropy");
+	}
+	if (entropy_request.response->values == NULL) {
+		kpanic("Entropy values are NULL");
+	}
+
+	memcpy(&entropy, entropy_request.response->values, sizeof(uint64_t) * 8);
+
 	csprng_init((uint8_t*)&entropy, sizeof(entropy));
 	ssp_init();
 
