@@ -55,10 +55,25 @@ bool apic_init(void) {
 		switch (hdr->type) {
 			// C++ makes me use the braces here
 			// Do NOT use braces whenever you can avoid them
+
+			// Handles setting up the LAPIC
+			// Well more accurate to say that it WILL
+			// I have not set it up yet because the LAPIC is a (somewhat) PITA to setup
 			case ACPI_MADT_ENTRY_TYPE_LAPIC: {
 				acpi_madt_lapic *lapic = (acpi_madt_lapic*)cur;
-				printf("Found local APIC at: %llx\n", lapic);
+				printf("Found LAPIC #%x\n", lapic->id);
 				break;
+			}
+			// Overrides the value of lapic_base
+			// Usually found on 64bit systems
+			// Though I have not seen it on my devices when testing this on real hardware
+			case ACPI_MADT_ENTRY_TYPE_LAPIC_ADDRESS_OVERRIDE: {
+				acpi_madt_lapic_address_override *lapic_addr = (acpi_madt_lapic_address_override*)cur;
+				lapic_base = lapic_addr->address;
+			}
+			case ACPI_MADT_ENTRY_TYPE_LAPIC_NMI: {
+				acpi_madt_lapic_nmi *nmi = (acpi_madt_lapic_nmi*)cur;
+				printf("[DEBUG] Found NMI for UID %x\n", nmi->uid);
 			}
 			default:
 				break;
@@ -66,6 +81,8 @@ bool apic_init(void) {
 
 		cur += hdr->length;
 	}
+
+	printf("[DEBUG] LAPIC phys located at: %llx\n", lapic_base);
 
 	cpu_set_apic_base(lapic_base);
 	uacpi_table_unref(&madt);

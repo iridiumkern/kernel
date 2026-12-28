@@ -25,6 +25,16 @@
 	# Allocate 512-byte, 16-byte-aligned FXSAVE area.
 	sub rsp, 512
 
+	# Zero the 512-byte FXSAVE area before saving.
+	push rdi
+	push rcx
+	xor eax, eax
+	lea rdi, [rsp + 16]     # account for the 2 pushes above (or zero before pushing)
+	mov ecx, 64             # 64 * 8 = 512 bytes
+	rep stosq
+	pop rcx
+	pop rdi
+
 	# Save x87, MMX, SSE state.
 	fxsave64 [rsp]
 

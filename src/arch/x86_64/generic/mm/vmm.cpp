@@ -294,7 +294,9 @@ namespace VirtualMemoryManager {
 	// map given physical memory to virtual memory wiht given flags
 	void MapMemory(uint64_t virtualAddress, uint64_t physicalAddress, uint64_t flags) {
 		Page* pte = GetPage(virtualAddress, true);
-		if (pte == nullptr) return;
+		if (pte == nullptr) {
+			kpanic("VMM: GetPage returned NULL in MapMemory");
+		}
 
 		uint64_t phys_mask = get_maxphyaddr_mask();
 		uint64_t paddr_aligned = physicalAddress & phys_mask;

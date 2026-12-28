@@ -1,4 +1,5 @@
 #include <x86_64/io.h>
+#include <kernel.hpp>
 #include <stdbool.h>
 #include <stdint.h>
 #include <panic.h>
@@ -32,7 +33,8 @@ void kinit(void) {
 	idt_init();
 }
 
-void kinit_postacpi(void) {
+// Ran after full ACPI table setup
+void kinit_postacpitbl() {
 	if (!apic_init()) {
 		kpanic("Unable to setup APIC.");
 	}

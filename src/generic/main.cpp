@@ -112,7 +112,7 @@ struct flanterm_context *flantermctx = NULL;
 // Sets up hardware
 // This should be on all architectures.
 extern void kinit(void);
-extern void kinit_postacpi(void);
+extern void kinit_postacpitbl(void);
 extern __attribute__((no_stack_protector)) void ssp_init(void);
 
 static uint32_t ansi_colours[8] = {
@@ -207,11 +207,32 @@ extern "C" void kmain(void) {
 	heap_init();
 	pci_scan();
 
+	// Allocates a page of physical memory then maps it
+	uint64_t tmpbufphys = pmm_alloc();
+	uint64_t tmpbufvirt = VirtualMemoryManager::AllocRange(1);
+	VirtualMemoryManager::MapMemory(tmpbufvirt, tmpbufphys, MAP_PRESENT | MAP_NO_EXECUTE | MAP_READ_WRITE);
+	
+	uacpi_status table_init = uacpi_setup_early_table_access((void*)tmpbufvirt, 4096);
+
+	if (table_init != UACPI_STATUS_OK) {
+		kpanic("Could not setup ACPI tables");
+	}
+
+	log::debug("uacpi_setup_early_table_access initialized\n");
+
+	// Initialize ACPI specific things post ACPI table setup
+	kinit_postacpitbl();
+
 	uacpi_status st = uacpi_initialize(0);
 	if (uacpi_unlikely_error(st)) {
 		printf("Failed: %d\n", st);
 		kpanic("uacpi_initialize failed");
 	}
+
+	// Unmap the temporary buffer as it is no longer in use
+	VirtualMemoryManager::UnmapMemory(tmpbufvirt);
+	VirtualMemoryManager::FreeRange(tmpbufvirt, 1);
+	pmm_free(tmpbufphys);
 
 	st = uacpi_namespace_load();
 	if (uacpi_unlikely_error(st)) {
@@ -224,8 +245,6 @@ extern "C" void kmain(void) {
 		printf("Failed: %d\n", st);
 		kpanic("uacpi_namespace_initialize failed");
 	}
-
-	kinit_postacpi();
 
 	if (shouldcrash) {
 		#ifdef __x86_64__
