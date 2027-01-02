@@ -18,6 +18,13 @@
 #define PIT_PORT_B           0x61U
 #define PIT_TICK_HZ          1193182U
 
+// NMI shit
+#define LAPIC_LVT_LINT0      0x350u
+#define LAPIC_LVT_LINT1      0x360u
+#define LAPIC_DELIV_NMI      (4u << 8)
+#define LAPIC_TRIG_LEVEL     (1u << 15)
+#define LAPIC_POL_ACTIVE_LOW (1u << 13)
+
 static volatile uint8_t *lapic_virt;
 
 static inline void lapic_write(volatile uint8_t *base, uint32_t reg, uint32_t val) {
@@ -73,6 +80,21 @@ void lapic_timer_init(uint8_t vector) {
 }
 
 extern "C" void lapic_stub(void);
+
+void nmi_init(uint8_t lint) {
+    uint32_t reg = 0;
+
+    if (lint == 0) {
+        reg = LAPIC_LVT_LINT0;
+    } else if (lint == 1) {
+        reg = LAPIC_LVT_LINT1;
+    } else {
+        return;
+    }
+
+    uint32_t val = LAPIC_DELIV_NMI;
+    lapic_write(lapic_virt, reg, val);
+}
 
 void lapic_init(uint8_t* lapic) {
     lapic_virt = lapic;

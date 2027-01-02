@@ -8,6 +8,7 @@
 #include <stdio.h>
 
 extern void lapic_init(uint8_t* lapic);
+extern void nmi_init(uint8_t lint);
 
 #define IA32_APIC_BASE_MSR         0x1BU
 #define IA32_APIC_BASE_MSR_BSP     (1ULL << 8)
@@ -46,6 +47,7 @@ bool apic_init(void) {
 	
 	struct acpi_madt *madt_tbl = (struct acpi_madt *)madt.ptr;
 	uintptr_t lapic_base = madt_tbl->local_interrupt_controller_address;
+	uint8_t lint = 0;
 
 	// Parses the MADT
 	const uint8_t *cur = (const uint8_t *)madt_tbl->entries;
@@ -57,27 +59,13 @@ bool apic_init(void) {
 		}
 
 		switch (hdr->type) {
-			// C++ makes me use the braces here
-			// Do NOT use braces whenever you can avoid them
-
-			// Handles setting up the LAPIC
-			// Well more accurate to say that it WILL
-			// I have not set it up yet because the LAPIC is a (somewhat) PITA to setup
-			case ACPI_MADT_ENTRY_TYPE_LAPIC: {
-				acpi_madt_lapic *lapic = (acpi_madt_lapic*)cur;
-				printf("Found LAPIC #%x\n", lapic->id);
-				break;
-			}
-			// Overrides the value of lapic_base
-			// Usually found on 64bit systems
-			// Though I have not seen it on my devices when testing this on real hardware
 			case ACPI_MADT_ENTRY_TYPE_LAPIC_ADDRESS_OVERRIDE: {
 				acpi_madt_lapic_address_override *lapic_addr = (acpi_madt_lapic_address_override*)cur;
 				lapic_base = lapic_addr->address;
 			}
 			case ACPI_MADT_ENTRY_TYPE_LAPIC_NMI: {
 				acpi_madt_lapic_nmi *nmi = (acpi_madt_lapic_nmi*)cur;
-				printf("[DEBUG] Found NMI for UID %x\n", nmi->uid);
+				lint = nmi->lint;
 			}
 			default:
 				break;
@@ -94,8 +82,8 @@ bool apic_init(void) {
 	
 	// Sets up the lapic
 	lapic_init((uint8_t*)lapic_virt);
-
-	cpu_set_apic_base(lapic_base);
+	nmi_init(lint);
+	
 	uacpi_table_unref(&madt);
 	return true;
 }
