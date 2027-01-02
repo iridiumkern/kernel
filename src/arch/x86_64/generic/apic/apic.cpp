@@ -1,3 +1,4 @@
+#include "x86_64/vmm.hpp"
 #include <uacpi/status.h>
 #include <uacpi/tables.h>
 #include <uacpi/acpi.h>
@@ -6,11 +7,14 @@
 #include <cpuid.h>
 #include <stdio.h>
 
+extern void lapic_init(uint8_t* lapic);
+
 #define IA32_APIC_BASE_MSR         0x1BU
 #define IA32_APIC_BASE_MSR_BSP     (1ULL << 8)
 #define IA32_APIC_BASE_MSR_EXTD    (1ULL << 10)
 #define IA32_APIC_BASE_MSR_ENABLE  (1ULL << 11)
 #define IA32_APIC_BASE_ADDR_MASK   0x000FFFFFFFFFF000ULL
+
 bool check_apic() {
 	uint32_t eax, edx;
 	uint32_t tmp; // For the unused registers
@@ -83,6 +87,13 @@ bool apic_init(void) {
 	}
 
 	printf("[DEBUG] LAPIC phys located at: %llx\n", lapic_base);
+	
+	// Map in the lapic base
+	uint64_t lapic_virt = VirtualMemoryManager::AllocRange(1);
+	VirtualMemoryManager::MapMemory(lapic_virt, lapic_base, MAP_PRESENT | MAP_READ_WRITE | MAP_CACHE_DISABLED | MAP_WRITE_THROUGH);
+	
+	// Sets up the lapic
+	lapic_init((uint8_t*)lapic_virt);
 
 	cpu_set_apic_base(lapic_base);
 	uacpi_table_unref(&madt);

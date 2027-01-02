@@ -51,7 +51,8 @@ override CFLAGS += \
 	-fstack-protector-all \
 	-fPIC \
 	-Isrc/generic/extern/uACPI/include \
-	-Isrc/generic/extern/csprng/inc
+	-Isrc/generic/extern/csprng/inc \
+	-DUACPI_BAREBONES_MODE
 
 # Security related flags
 override CFLAGS +=

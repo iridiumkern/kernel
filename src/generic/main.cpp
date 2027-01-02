@@ -223,29 +223,6 @@ extern "C" void kmain(void) {
 	// Initialize ACPI specific things post ACPI table setup
 	kinit_postacpitbl();
 
-	uacpi_status st = uacpi_initialize(0);
-	if (uacpi_unlikely_error(st)) {
-		printf("Failed: %d\n", st);
-		kpanic("uacpi_initialize failed");
-	}
-
-	// Unmap the temporary buffer as it is no longer in use
-	VirtualMemoryManager::UnmapMemory(tmpbufvirt);
-	VirtualMemoryManager::FreeRange(tmpbufvirt, 1);
-	pmm_free(tmpbufphys);
-
-	st = uacpi_namespace_load();
-	if (uacpi_unlikely_error(st)) {
-		printf("Failed: %d\n", st);
-		kpanic("uacpi_namespace_load failed");
-	}
-
-	st = uacpi_namespace_initialize();
-	if (uacpi_unlikely_error(st)) {
-		printf("Failed: %d\n", st);
-		kpanic("uacpi_namespace_initialize failed");
-	}
-
 	if (shouldcrash) {
 		#ifdef __x86_64__
 		__asm("ud2");
