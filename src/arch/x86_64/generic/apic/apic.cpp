@@ -7,6 +7,7 @@
 #include <cpuid.h>
 #include <stdio.h>
 
+extern void ioapic_init(uint64_t ioapic_phys);
 extern void lapic_init(uint8_t* lapic);
 extern void nmi_init(uint8_t lint);
 
@@ -48,6 +49,14 @@ bool apic_init(void) {
 	struct acpi_madt *madt_tbl = (struct acpi_madt *)madt.ptr;
 	uintptr_t lapic_base = madt_tbl->local_interrupt_controller_address;
 	uint8_t lint = 0;
+	bool is_ioapic_init = false;
+
+	// Map in the lapic base
+	uint64_t lapic_virt = VirtualMemoryManager::AllocRange(1);
+	VirtualMemoryManager::MapMemory(lapic_virt, lapic_base, MAP_PRESENT | MAP_READ_WRITE | MAP_CACHE_DISABLED | MAP_WRITE_THROUGH);
+	
+	// Sets up the lapic for the BSP (this core)
+	lapic_init((uint8_t*)lapic_virt);
 
 	// Parses the MADT
 	const uint8_t *cur = (const uint8_t *)madt_tbl->entries;
@@ -59,13 +68,16 @@ bool apic_init(void) {
 		}
 
 		switch (hdr->type) {
-			case ACPI_MADT_ENTRY_TYPE_LAPIC_ADDRESS_OVERRIDE: {
-				acpi_madt_lapic_address_override *lapic_addr = (acpi_madt_lapic_address_override*)cur;
-				lapic_base = lapic_addr->address;
-			}
 			case ACPI_MADT_ENTRY_TYPE_LAPIC_NMI: {
 				acpi_madt_lapic_nmi *nmi = (acpi_madt_lapic_nmi*)cur;
 				lint = nmi->lint;
+			}
+			case ACPI_MADT_ENTRY_TYPE_IOAPIC: {
+				if (is_ioapic_init) {
+					break;
+				}
+				acpi_madt_ioapic *ioapic = (acpi_madt_ioapic*)cur;
+				ioapic_init((uint64_t)ioapic->address);
 			}
 			default:
 				break;
@@ -74,16 +86,9 @@ bool apic_init(void) {
 		cur += hdr->length;
 	}
 
-	printf("[DEBUG] LAPIC phys located at: %llx\n", lapic_base);
-	
-	// Map in the lapic base
-	uint64_t lapic_virt = VirtualMemoryManager::AllocRange(1);
-	VirtualMemoryManager::MapMemory(lapic_virt, lapic_base, MAP_PRESENT | MAP_READ_WRITE | MAP_CACHE_DISABLED | MAP_WRITE_THROUGH);
-	
-	// Sets up the lapic
-	lapic_init((uint8_t*)lapic_virt);
+	// Sets up NMI for this core (BSP)
 	nmi_init(lint);
-	
+
 	uacpi_table_unref(&madt);
 	return true;
 }
